@@ -580,7 +580,7 @@ async function callVotes(body) {
     store.set("votes", votes);
   }
   if (store.get("week", null) !== data.week) store.set("week", data.week);
-  sharing = true; counts = data.counts; inOrder = data.order;
+  sharing = true; again = data.already; counts = data.counts; inOrder = data.order;
   return true;
 }
 async function loadVotes() {
@@ -656,13 +656,14 @@ async function setVote(v, kind, row) {
   if (!sharing || on === (before === "keep")) return;
   voting++; changes++;
   try {
-    const newest = await callVotes({ id: v.id, on });
+    const newest = await callVotes({ id: v.id, on }), already = again;
     // The chart moves first, so the list, the number under the video and the card always agree.
     store.set("voted", Date.now());
     if (on && !signedUp()) { voting--; draw(); return askSong(v, row); } // the server has no name for this browser any more
     if (newest) {
       rankSongs(); draw();
-      if (on && (v === current || inChart)) showCard(v, row && document.querySelector(`#ten .row[data-id="${v.id}"]`)?.parentElement);
+      if (on && (v === current || inChart)) showCard(v, row && document.querySelector(`#ten .row[data-id="${v.id}"]`)?.parentElement, already);
+      else if (already) { $("said").textContent = `You already voted for ${v.title}. It counts once.`; welcome = ""; }
       else if (welcome) { $("said").textContent = welcome; welcome = ""; }
       if (page === "countdown") window.social?.refresh();
     }
@@ -678,12 +679,12 @@ async function setVote(v, kind, row) {
 let voted = null;
 const canvas = Object.assign(document.createElement("canvas"), { width: 1080, height: 1920 });
 function hideCard() { $("card").hidden = true; $("after").append($("card")); }
-async function showCard(v, row) {
+async function showCard(v, row, already) {
   if (page === "home") return;
   const place = ranking().indexOf(v.id) + 1, inTen = place > 0 && place <= 10;
   voted = v;
-  $("cardTitle").textContent = `You voted for ${v.title}`;
-  $("cardRank").textContent = inTen ? `Now No.\u00a0${place}` : "Not in the Top 10 yet";
+  $("cardTitle").textContent = `You ${already ? "already " : ""}voted for ${v.title}`;
+  $("cardRank").textContent = already ? "It counts once" : inTen ? `Now No.\u00a0${place}` : "Not in the Top 10 yet";
   $("art").alt = `Picture that says: I voted for ${v.title} by ${v.artist}`;
   $("card").querySelector(".places")?.remove();
   hideCard();
@@ -747,7 +748,7 @@ $("cardClose").addEventListener("click", hideCard);
 // ---- Name and email: needed before a vote or a Spotlight pick, never at the door, and only once in each
 // browser. Agreeing to emails is a separate tick and a free choice.
 const askBox = $("ask"); // kept here, because a redraw can lift it off the page for a moment
-let asking = null, held = 0, welcome = "";
+let asking = null, held = 0, again = false, welcome = "";
 const signedUp = () => store.get("fan", false);
 const typing = () => askBox.contains(document.activeElement) ? document.activeElement : null;
 // `key` is the song or artist, `place` finds where the question sits and `then` is what was tapped.

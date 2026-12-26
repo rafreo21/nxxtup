@@ -70,10 +70,13 @@ module.exports = async (req, res) => {
     const { rows: [{ signed }] } = await db().query("select exists(select from nxtup.fans where voter = $1) as signed", [fan]);
     const now = asking || on && !signed ? await chart(week) : await vote(week, id, fan, on);
     const { rows } = await db().query("select song from nxtup.votes where week = $1 and voter = $2 order by created_at", [week, fan]);
+    // The same person on another browser, or after clearing this one. The vote was counted once already, so the page says so.
+    const already = !!(on && signed) && (await db().query(`select 1 from nxtup.votes v join nxtup.signed s using (voter)
+      where v.week = $1 and v.song = $2 and v.voter <> $3 and s.inbox = (select inbox from nxtup.signed where voter = $3) limit 1`, [week, id, fan])).rows.length > 0;
     // Someone with a profile is signed in here, even if this browser has no note of it. It then joins their list of devices.
     const { rows: [{ known }] } = await db().query("select exists(select from nxtup.profiles where voter = $1) or exists(select from nxtup.fans where voter = $1) as known", [fan]);
     // The version tells a tab that was left open when there is a newer site.
-    res.status(200).json({ ...now, mine: signed ? rows.map(r => r.song) : [], waiting: signed ? 0 : rows.length, signed, known, version: process.env.VERCEL_GIT_COMMIT_SHA || "" });
+    res.status(200).json({ ...now, mine: signed ? rows.map(r => r.song) : [], waiting: signed ? 0 : rows.length, signed, known, already, version: process.env.VERCEL_GIT_COMMIT_SHA || "" });
   } catch (e) {
     console.error(e.message);
     res.status(502).json({ error: "Votes are not working right now" });
