@@ -3,6 +3,7 @@
 const { createHash, randomBytes, randomInt } = require("crypto");
 const { CHANNEL, credited } = require("./_videos.js");
 const { db, ready, scramble } = require("./_db.js");
+const { APPS, read } = require("../socials.js");
 const { DAY, weekStart, name } = require("./_week.js");
 const { topTen } = require("./_chart.js");
 const tooMany = require("./_limit.js");
@@ -21,6 +22,16 @@ const thisWeek = () => name(weekStart());
 async function person(voter) {
   const p = await one("select p.name, f.jpeg from nxtup.profiles p left join nxtup.photos f using (voter) where voter = $1", [voter]);
   return { name: p?.name || null, photo: p?.jpeg ? "data:image/jpeg;base64," + p.jpeg : null };
+}
+const socials = async voter => (await one("select socials from nxtup.profiles where voter = $1", [voter]))?.socials || {};
+async function saveSocials(voter, given) {
+  const kept = {};
+  for (const app in APPS) {
+    const { is, wrong } = read(app, given?.[app]);
+    if (wrong) throw Object.assign(new Error(wrong), { status: 400, need: app });
+    if (is) kept[app] = is;
+  }
+  await db().query("update nxtup.profiles set socials = $2 where voter = $1", [voter, Object.keys(kept).length ? kept : null]);
 }
 async function likes(voter) {
   const { rows } = await db().query("select song from nxtup.votes join nxtup.signed using (voter) where voter = $1 group by song order by max(created_at) desc limit 100", [voter]);
@@ -54,7 +65,7 @@ async function battle(b, me) {
   return {
     id: b.id, state: !b.week ? "open" : b.week > now ? "soon" : b.week === now ? "on" : "over",
     songs: score(mine ? b.a_songs : b.b_songs),
-    friend: other ? { ...await person(other), songs: score(mine ? b.b_songs : b.a_songs), likes: await likes(other) } : null
+    friend: other ? { ...await person(other), socials: await socials(other), songs: score(mine ? b.b_songs : b.a_songs), likes: await likes(other) } : null
   };
 }
 const find = id => one("select id, week::text, a, a_songs, b, b_songs from nxtup.battles where id = $1", [String(id)]);
@@ -94,16 +105,17 @@ async function mine(me) {
     join nxtup.reached r using (week, song) where v.voter = $1 and v.early and r.at > v.created_at order by r.at desc limit 20`, [me]);
   const mine = await one("select crew from nxtup.members where voter = $1", [me]);
   return {
-    ...await person(me), signed: !!await one("select 1 from nxtup.signed where voter = $1", [me]), likes: await likes(me), battles: await Promise.all(battles.map(b => battle(b, me))),
+    ...await person(me), socials: await socials(me), signed: !!await one("select 1 from nxtup.signed where voter = $1", [me]), likes: await likes(me), battles: await Promise.all(battles.map(b => battle(b, me))),
     crew: mine ? await crew(mine.crew, me) : null, called: called.filter(c => songs.has(c.song))
   };
 }
 
 const JOBS = {
   me: () => ({}),
-  async profile({ name, photo }, me) {
-    if (photo !== null || name !== undefined) await needFan(me); // a picture can always come down
+  async profile({ name, photo, socials }, me) {
+    if (photo !== null || name !== undefined || socials !== undefined) await needFan(me); // a picture can always come down
     if (name !== undefined) await saveName(me, name);
+    if (socials !== undefined) await saveSocials(me, socials);
     if (photo !== undefined) {
       if (photo && !(await person(me)).name) refuse("Add your first name first.");
       await savePhoto(me, photo);

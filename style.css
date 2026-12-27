@@ -126,7 +126,7 @@ body:not(.on) :is(.acts,.said){visibility:hidden}
 .join .wrong{margin:4px 0 10px;font-weight:700}
 .join .small{display:flex;justify-content:center;gap:16px;margin:12px 0 0;font-size:13px;opacity:.8}
 .join .small a{color:inherit}
-@media(min-width:701px){.card>.join{max-width:460px}}
+@media(min-width:701px){#ask.card{max-width:490px}}
 #cardClose{position:absolute;top:8px;right:8px;width:38px;padding:0;border:0}
 .track{flex-wrap:wrap}
 .track .row{flex:1;min-width:0}
@@ -491,6 +491,20 @@ html:has(#panel[open]){overflow:hidden}
 .songs3 [aria-pressed=true] .ic{opacity:1}
 @media(hover:hover){.songs3 button[aria-pressed=false]:hover:not(:disabled){background:rgb(21 18 12/.08)}.apart .more3:hover:not(:disabled){background:none;text-decoration-thickness:2px}.apart #shut:hover{background:var(--y)}}
 .apart .more3{min-height:44px;margin:4px 0 0;padding:4px 12px;border:0;background:none;font-size:15px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+/* Instagram, TikTok and X: one black circle each, with the username only read out. */
+.apps{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.apps a,.apps .round{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1.5px solid var(--k);border-radius:50%;background:var(--k);color:var(--w)}
+.app{width:20px;height:20px;fill:currentColor}
+.apps .round{background:none;color:var(--k)}
+.mine:not([hidden]){margin-top:16px}
+.join .line+.small{margin:10px 0}
+.addapps{gap:9px;min-height:44px;padding:0 16px}
+.addapps .app{width:18px;height:18px}
+.line .app{position:absolute;left:14px;width:18px;height:18px;pointer-events:none}
+.findthem{display:flex;align-items:center;gap:14px;margin:14px 0}
+.findthem p{margin:0}
+#pbody>.apps{margin:0 0 16px}
+@media(hover:hover){.apps a:hover,.apps .round:hover:not(:disabled){background:var(--y);color:var(--k)}}
 /* A short question: only as tall as it needs. */
 #panel.short .card{display:block;margin:0;padding:0;background:none}
 #panel.short .pbody{padding:0 20px calc(20px + env(safe-area-inset-bottom))}

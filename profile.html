@@ -89,10 +89,11 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
           <div class="cardacts" id="acts"><button id="edit" type="button">Edit name</button></div>
         </div>
       </div>
+      <div id="apps" class="mine" hidden></div>
       <div id="ask" class="signup" hidden></div>
       <p id="wrong" class="wrong" role="alert" hidden></p>
       <ul class="sees" aria-label="Who sees what">
-        <li><svg class="ic" aria-hidden="true"><use href="#i-friends"/></svg>Friends see name, picture, songs</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-friends"/></svg>Friends see name, picture, songs, socials</li>
         <li><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Battle and crew links show name, picture</li>
         <li><b aria-hidden="true">13+</b><span class="unseen">For 13 and over</span></li>
       </ul>
@@ -127,6 +128,7 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 <script src="cities.js"></script>
 <script src="sheet.js"></script>
 <script src="send.js"></script>
+<script src="socials.js"></script>
 <script src="join.js"></script>
 <script>
 "use strict";
@@ -171,13 +173,15 @@ const calls = () => me.called.map(c => song(c.song)).filter(Boolean);
 const mayAdd = () => !!me.name && me.signed;
 function draw() {
   $("wait").hidden = true; $("all").hidden = false;
-  $("name").textContent = me.name || "You";
-  $("pic").replaceChildren(me.photo ? Object.assign(new Image(), { src: me.photo, alt: "" }) : [...(me.name || "?")][0].toUpperCase());
+  const known = me.name || get("name", ""); // a name typed before an email was needed may be only here
+  $("name").textContent = known || "You";
+  $("pic").replaceChildren(me.photo ? Object.assign(new Image(), { src: me.photo, alt: "" }) : [...(known || "?")][0].toUpperCase());
   $("crew").hidden = !me.crew; if (me.crew) $("crew").textContent = `${me.crew.name}, backing ${me.crew.artist}`;
   drawJoin(); $("acts").hidden = !me.signed || !me.name;
   // A picture needs a name and email first, so the pen waits for them.
   $("photo").classList.toggle("can", mayAdd()); $("file").disabled = !mayAdd();
   $("file").setAttribute("aria-label", me.photo ? "Change picture" : "Add a picture"); $("photo").title = mayAdd() ? $("file").getAttribute("aria-label") : "";
+  drawApps();
   const likes = me.likes.map(song).filter(Boolean);
   $("none").hidden = likes.length; $("more").hidden = likes.length <= 5; $("more").textContent = `Show all ${likes.length}`;
   $("liked").replaceChildren(...likes.slice(0, 5).map(likedRow));
@@ -262,9 +266,41 @@ function fillName() {
     busy = false;
   });
 }
+// Their Instagram, TikTok and X. The page shows only the icons they added, and a pen to change them.
+function drawApps() {
+  const row = SOCIALS.links(me.socials, "You"), edit = tap(row ? "" : "Add your socials", () => openPanel("socials"), row ? "round" : "addapps");
+  $("apps").hidden = !mayAdd();
+  edit.id = "editapps"; edit.setAttribute("aria-haspopup", "dialog");
+  if (row) { edit.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>'; edit.setAttribute("aria-label", "Edit your socials"); edit.title = "Edit"; row.append(edit); }
+  else edit.insertAdjacentHTML("afterbegin", Object.keys(SOCIALS.APPS).map(SOCIALS.icon).join(""));
+  $("apps").replaceChildren(row || edit);
+}
+function fillSocials() {
+  $("ptitle").textContent = "Your socials";
+  if ($("pbody").firstChild) return;
+  const form = el("form", "", "join"), save = el("button", "Save", "main"), wrong = el("p", "", "wrong"), inputs = {};
+  form.noValidate = true; save.type = "submit"; wrong.setAttribute("role", "alert");
+  for (const [app, { name }] of Object.entries(SOCIALS.APPS)) {
+    const line = el("label", "", "line"), input = inputs[app] = el("input"); line.innerHTML = SOCIALS.icon(app);
+    Object.assign(input, { value: me.socials[app] || "", placeholder: `${name} username`, autocapitalize: "none", autocomplete: "off", spellcheck: false, maxLength: 60 });
+    input.setAttribute("aria-label", `${name} username`); input.setAttribute("autocorrect", "off"); line.append(input); form.append(line);
+  }
+  const say = (app, text) => { for (const k in inputs) inputs[k].toggleAttribute("aria-invalid", k === app); wrong.textContent = text || ""; if (app) inputs[app].focus(); };
+  form.append(el("p", "Seen by friends you battle, and by Nxxtup.", "small"), wrong, save); $("pbody").replaceChildren(form);
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (busy) return;
+    const typed = {};
+    for (const app in inputs) { const { is, wrong } = SOCIALS.read(app, inputs[app].value); if (wrong) return say(app, wrong); typed[app] = is; }
+    busy = true; say();
+    try { await call("profile", { socials: typed }); $("panel").close(); draw(); $("editapps").focus(); } catch (e) { say(null, e.message); }
+    busy = false;
+  });
+}
 // `at` is the device whose buttons just changed, so the keyboard stays there.
 function fill(at) {
   if (showing === "name") return fillName();
+  if (showing === "socials") return fillSocials();
   if (showing === "called") { $("ptitle").textContent = "You called it"; if (!$("pbody").firstChild) $("pbody").append(calledList(calls())); return; }
   const songs = showing === "songs", list = el("ol", "", songs ? "liked" : "devices");
   $("ptitle").textContent = songs ? "Songs you like" : "Connected devices";

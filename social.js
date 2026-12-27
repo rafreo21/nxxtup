@@ -216,7 +216,9 @@
     const title = soon ? `You and ${who}` : you === them ? (over ? "It's a draw" : "You're level")
       : over ? (you > them ? `You beat ${who}` : `${who} won`) : you > them ? "You're ahead" : `${who} is ahead`;
     const two = make("div", "versus"); two.append(side("You", b.songs, you, !soon && you > them, data), side(who, b.friend.songs, them, !soon && them > you, b.friend));
-    return [title, lost && p(lost), tabs, p(over ? "Finished" : soon ? "Starts Monday" : "Ends Sunday"), two,
+    // Their Instagram, TikTok and X, if they added any
+    const at = SOCIALS.links(b.friend.socials, who), find = at && make("div", "findthem"); if (find) find.append(p(`Find ${who}`), at);
+    return [title, lost && p(lost), tabs, p(over ? "Finished" : soon ? "Starts Monday" : "Ends Sunday"), two, find,
       acts(over ? button("Rematch", begin, { main: true }) : button("Vote for my songs", () => {
         const hearts = b.songs.map(s => document.querySelector(`#ten .heart[data-id="${s.id}"]`)).filter(Boolean);
         const to = hearts.find(h => h.getAttribute("aria-pressed") !== "true") || hearts[0] || $("ten").querySelector(".heart");

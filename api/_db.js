@@ -198,6 +198,10 @@ const STEPS = [
     await run("alter table nxtup.crowd enable row level security");
     // The city a fan chose to give with the gigs and offers tick.
     await run("alter table nxtup.fans add column city text");
+  },
+  // Instagram, TikTok and X usernames, as { app: username }. See socials.js.
+  async run => {
+    await run("alter table nxtup.profiles add column socials jsonb");
   }
 ];
 

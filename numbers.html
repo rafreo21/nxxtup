@@ -169,6 +169,7 @@ h1:focus{outline:none}
 </dialog>
 <script src="videos.js"></script>
 <script src="credited.js"></script>
+<script src="socials.js"></script>
 <script src="sheet.js"></script>
 <script>
 "use strict";
@@ -285,7 +286,8 @@ function page(data) {
   const fact = (k, v) => [el("dt", k), el("dd", v)];
   function fan(f) {
     const theirs = votes.filter(v => fans[v.fan] === f);
-    open(f.name, el("dl", null, [
+    const at = SOCIALS.links(f.socials, f.name);
+    open(f.name, ...(at ? [at] : []), el("dl", null, [
       ...fact("Email", f.email || "None"), ...fact("Wants emails", f.emails ? "Yes" : "No"), ...fact("Wants offers", f.offers ? "Yes, 18 or over" : "No"), ...(f.city ? fact("City", f.city) : []), ...fact("Joined", moment(f.joined)), ...fact("Last visit", seen(f)),
       ...fact("Songs played", f.quiet ? "Not counted" : String(f.played))
     ], "facts"), ...(theirs.length ? voteList(theirs) : [el("h3", "Votes"), none("No votes yet.")]));

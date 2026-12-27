@@ -50,7 +50,7 @@ async function everything() {
   const voted = await top("select song, count(*) filter (where week = $1)::int as week, count(*)::int as ever from nxtup.counted group by song order by song");
   // Everyone who gave a name, for the emails or for a battle or crew. Activity is a day and a number, never which songs.
   const { rows: fans } = await db().query(`with who as ( -- one line for each inbox, whatever number of browsers it is on
-      select coalesce(s.inbox, voter) as person, voter, coalesce(p.name, f.name) as name, s.email, coalesce(f.agreed_at, p.updated_at) as joined, f.emails_at is not null as emails, f.offers_at is not null as offers, case when f.offers_at is not null then f.city end as city
+      select coalesce(s.inbox, voter) as person, voter, coalesce(p.name, f.name) as name, s.email, coalesce(f.agreed_at, p.updated_at) as joined, f.emails_at is not null as emails, f.offers_at is not null as offers, case when f.offers_at is not null then f.city end as city, p.socials
       from nxtup.signed s join nxtup.fans f using (voter, email) full join nxtup.profiles p using (voter)
     ), active as (
       select voter, seen_at as at, null as song from nxtup.devices where seen_at >= $1 union all
@@ -58,6 +58,7 @@ async function everything() {
       select voter, at, song from nxtup.seen where at >= $1
     )
     select array_agg(distinct w.voter) as voters, (array_agg(w.name order by w.joined desc))[1] as name, max(w.email) as email, min(w.joined) as joined, bool_or(w.emails) as emails, bool_or(w.offers) as offers, (array_agg(w.city order by w.joined desc) filter (where w.city is not null))[1] as city,
+      (array_agg(w.socials order by w.joined desc) filter (where w.socials is not null))[1] as socials,
       bool_or(q.voter is not null) as quiet, max(a.at) as last, count(distinct a.song)::int as played
     from who w left join active a using (voter) left join nxtup.quiet q using (voter) group by w.person order by min(w.joined) desc, w.person`, [SINCE]);
   for (const f of fans) if (f.quiet) f.last = f.played = null;
