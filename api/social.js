@@ -33,9 +33,9 @@ async function saveSocials(voter, given) {
   }
   await db().query("update nxtup.profiles set socials = $2 where voter = $1", [voter, Object.keys(kept).length ? kept : null]);
 }
-async function likes(voter) {
+async function likes(voter, most = 100) {
   const { rows } = await db().query("select song from nxtup.votes join nxtup.signed using (voter) where voter = $1 group by song order by max(created_at) desc limit 100", [voter]);
-  return rows.map(r => r.song).filter(s => songs.has(s));
+  return rows.map(r => r.song).filter(s => songs.has(s)).slice(0, most);
 }
 // A name always comes with an email. fans.js takes both. Without them nobody can start or join anything.
 async function needFan(voter) {
@@ -65,14 +65,15 @@ async function battle(b, me) {
   return {
     id: b.id, state: !b.week ? "open" : b.week > now ? "soon" : b.week === now ? "on" : "over",
     songs: score(mine ? b.a_songs : b.b_songs),
-    friend: other ? { ...await person(other), socials: await socials(other), songs: score(mine ? b.b_songs : b.a_songs), likes: await likes(other) } : null
+    friend: other ? { ...await person(other), socials: await socials(other), songs: score(mine ? b.b_songs : b.a_songs), likes: await likes(other, 3) } : null
   };
 }
 const find = id => one("select id, week::text, a, a_songs, b, b_songs from nxtup.battles where id = $1", [String(id)]);
 const three = list => Array.isArray(list) && new Set(list).size === 3 && list.length === 3 && list.every(s => songs.has(s)) ? list : refuse("Pick three songs.");
 
 // ---- Crews. A vote for a song counts for a crew when its artist is on it. Only its members and people
-// with its link can see it. `who` names a member without giving away their code.
+// with its link can see it. `who` names a member without giving away their code. Members also see the last three
+// songs and the socials of each other, but only of those who were told and said yes (`open`).
 const who = (voter, crew) => createHash("sha256").update(`${crew}:${voter}`).digest("hex").slice(0, 16);
 async function crew(id, me) {
   const { rows } = await db().query(`select c.id, c.name, c.artist, v.song, count(distinct v.inbox)::int as n,
@@ -82,19 +83,25 @@ async function crew(id, me) {
   if (!rows.length) return null;
   const { song, n, ...c } = rows[0];
   const votes = rows.reduce((sum, r) => { const v = CHANNEL.find(v => v.id === r.song); return v && credited(v).includes(c.artist) ? sum + r.n : sum; }, 0);
-  const { rows: people } = await db().query(`select m.voter, m.shown, p.name, f.jpeg from nxtup.members m join nxtup.profiles p using (voter) left join nxtup.photos f using (voter)
+  const own = await one("select shown, open from nxtup.members where voter = $1 and crew = $2", [me, id]);
+  const { rows: people } = await db().query(`select m.voter, m.open, p.name, f.jpeg from nxtup.members m join nxtup.profiles p using (voter) left join nxtup.photos f using (voter)
     where m.crew = $1 and (m.shown or m.voter = $2) order by m.joined_at, m.voter limit 5`, [id, me]);
   return {
     ...c, votes,
-    people: people.map(p => ({ who: who(p.voter, id), name: p.name, photo: p.jpeg ? "data:image/jpeg;base64," + p.jpeg : null, you: p.voter === me })),
-    unseen: !!await one("select 1 from nxtup.members where voter = $1 and crew = $2 and shown is not true", [me, id]) // joined before crews showed names
+    people: await Promise.all(people.map(async p => ({
+      who: who(p.voter, id), name: p.name, photo: p.jpeg ? "data:image/jpeg;base64," + p.jpeg : null, you: p.voter === me,
+      ...(own && p.open && p.voter !== me && { likes: await likes(p.voter, 3), socials: await socials(p.voter) })
+    }))),
+    unseen: !!own && !own.shown, // joined before crews showed names
+    closed: !!own && !own.open // joined before crewmates saw songs and socials
   };
 }
 // Everyone in a crew has a first name, because the others see it.
-async function join(voter, id, first) {
+// `open` comes from a page that told them what crewmates see.
+async function join(voter, id, first, open) {
   if (first !== undefined || !(await person(voter)).name) await saveName(voter, first);
-  await db().query(`insert into nxtup.members as m (voter, crew, shown) values ($1, $2, true) on conflict (voter)
-    do update set crew = excluded.crew, shown = true, joined_at = case when m.crew = excluded.crew then m.joined_at else now() end`, [voter, id]);
+  await db().query(`insert into nxtup.members as m (voter, crew, shown, open) values ($1, $2, true, $3) on conflict (voter)
+    do update set crew = excluded.crew, shown = true, open = excluded.open or (m.crew = excluded.crew and m.open), joined_at = case when m.crew = excluded.crew then m.joined_at else now() end`, [voter, id, open === true]);
 }
 
 // ---- Everything one fan sees
@@ -138,7 +145,7 @@ const JOBS = {
     if (!rowCount) refuse("Someone else has already taken this battle.", 409);
     return { id };
   },
-  async start({ name, artist, first }, me) {
+  async start({ name, artist, first, open }, me) {
     await needFan(me);
     const called = typeof name === "string" ? name.trim() : "";
     if (!GROUP.test(called)) refuse("Use letters and numbers for the crew name, up to 30.");
@@ -146,13 +153,13 @@ const JOBS = {
     if (first !== undefined || !(await person(me)).name) await saveName(me, first);
     const id = newId();
     await db().query("insert into nxtup.crews (id, kind, name, artist) values ($1, 'chat', $2, $3)", [id, called, artist]);
-    await join(me, id);
+    await join(me, id, undefined, open);
   },
   async crew({ id }, me) { return { invite: await crew(String(id), me) }; },
-  async join({ id, first }, me) {
+  async join({ id, first, open }, me) {
     await needFan(me);
     if (!await one("select id from nxtup.crews where id = $1", [String(id)])) refuse("That crew has gone.", 404);
-    await join(me, String(id), first);
+    await join(me, String(id), first, open);
   },
   async leave(_, me) { await db().query("delete from nxtup.members where voter = $1", [me]); },
   // Moves a profile to another device: a code that works once, for ten minutes.

@@ -29,10 +29,7 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .pass button{border-color:var(--w);color:var(--w)}
 .pass .join :focus-visible{outline-color:var(--k)}
 @media(hover:hover){.pass button:hover:not(:disabled){border-color:var(--y);background:var(--y);color:var(--k)}}
-.pass .addapps{border-color:var(--y);background:var(--y);color:var(--k)}
-@media(hover:hover){.pass .addapps:hover:not(:disabled){border-color:var(--w);background:var(--w)}}
 .pass .apps a{border-color:var(--y);background:var(--y);color:var(--k)}
-.pass .apps .round{border-color:var(--w);color:var(--w)}
 @media(hover:hover){.pass .apps a:hover{border-color:var(--w);background:var(--w)}}
 .pass .signup{padding:14px;border-radius:8px;background:var(--w);color:var(--k)}
 .pass .hat{--cut:var(--y);background:var(--y);color:var(--k)}
@@ -40,6 +37,27 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .pass .join .main{border-color:var(--k)}
 .pass .join .cardacts button{border-color:var(--k);color:var(--k)}
 .pass .sees{opacity:.8}
+/* The one way to change things: sliders in a yellow square, so it never looks like the picture's round pen. */
+.pass #edit{position:absolute;top:14px;right:14px;width:48px;min-height:48px;padding:0;border-color:var(--y);border-radius:12px;background:var(--y);color:var(--k)}
+#edit .ic{width:23px;height:23px;stroke-width:2.2}
+@media(hover:hover){.pass #edit:hover{border-color:var(--w);background:var(--w)}}
+.pass:has(#edit:not([hidden])) .card1{padding-right:44px}
+/* Inside the edit sheet */
+.pic1{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.pic1 .mug{width:72px;height:72px;font-size:32px}
+.pic1 .cardacts{margin:0!important}
+.pic1 button{min-height:44px}
+.edits h3{margin:22px 0 9px;font-size:18px;font-weight:850;letter-spacing:-.01em;line-height:1.2}
+.edits h3:focus{outline:0}
+.edits .line:has(+.small){margin-bottom:0}
+.join.edits .small{justify-content:flex-start;margin:9px 0 0;font-size:14px}
+.edits #where{margin-top:10px}
+.edits .save{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:1;margin:18px -20px calc(-24px - env(safe-area-inset-bottom));padding:12px 20px calc(16px + env(safe-area-inset-bottom));border-top:1px solid rgb(21 18 12/.18);background:var(--w)}
+.edits .save .main{margin:0}
+.typing .edits .save{position:static;margin-bottom:0}
+.links1{display:flex;flex-wrap:wrap;gap:4px 18px}
+.links1 :is(a,button){display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:inherit;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+@media(hover:hover){.links1 button:hover:not(:disabled){background:none;text-decoration-thickness:2px}}
 .pass .sees b{border-color:currentColor}
 .me .card1{display:flex;align-items:center;gap:26px}
 .me .mug{width:128px;height:128px;font-size:58px}
@@ -67,11 +85,6 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .sees .ic{flex:none;width:17px;height:17px}
 .sees b{padding:1px 5px;border:1.5px solid var(--k);border-radius:4px;font-size:12px;font-weight:700;line-height:1.3}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.rename{display:grid;gap:14px;margin:0}
-.rename label{font-size:14px}
-.rename input{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px}
-.rename .wrong:empty{display:none}
-.rename .wrong{margin:0}
 .me .wrong{margin:12px 0 0;font-weight:700;font-size:15px}
 .me form:not(.join){display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-top:12px}
 .me form:not(.join) label{flex:0 1 240px;font-size:14px}
@@ -80,8 +93,6 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .code:empty,.me .cardacts:not(:has(>:not([hidden]))){display:none}
 .me[aria-busy=true]{opacity:.6}
 /* A quiet link, and the panel it opens: up from the bottom on a phone, in from the right on a computer. */
-#where{display:block;margin:0 0 12px;font-size:14px}#where[hidden]{display:none}#where .small{margin:0}
-#where input{display:block;width:100%;max-width:360px;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
 .devs{margin:12px 0 -8px}
 .devs button{min-height:36px;padding:0;border:0;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 @media(hover:hover){.devs button:hover{background:none!important;text-decoration-thickness:2px}}
@@ -108,27 +119,20 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
         <div>
           <h1 id="name">You</h1>
           <p id="crew" hidden></p>
-          <div class="cardacts" id="acts"><button id="edit" type="button">Edit name</button></div>
         </div>
       </div>
+      <button id="edit" type="button" aria-label="Edit profile" title="Edit profile" aria-haspopup="dialog" hidden><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h9M19 7h2M3 17h2M12 17h9"/><circle cx="15.5" cy="7" r="3"/><circle cx="8.5" cy="17" r="3"/></svg></button>
       <div id="apps" class="mine" hidden></div>
       <div id="ask" class="signup" hidden></div>
       <p id="wrong" class="wrong" role="alert" hidden></p>
       <ul class="sees" aria-label="Who sees what">
-        <li><svg class="ic" aria-hidden="true"><use href="#i-friends"/></svg>Friends see name, picture, songs, socials</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-friends"/></svg>Friends and crew see name, picture, socials, last votes</li>
         <li><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Battle and crew links show name, picture</li>
         <li><b aria-hidden="true">13+</b><span class="unseen">For 13 and over</span></li>
       </ul>
     </section>
     <section><h2>Songs you like</h2><p id="none" class="small">Vote for a song and it shows here.</p><ol class="liked" id="liked"></ol><div class="cardacts"><button id="more" type="button">Show all</button></div></section>
     <section class="called" id="called" hidden></section>
-    <section id="mail" hidden>
-      <h2 id="emails" style="margin-bottom:14px">Emails</h2>
-      <label class="tick"><input id="yes" type="checkbox"><span>My song moves, the Top 10 is out or a friend beats me</span></label>
-      <label class="tick"><input id="offers" type="checkbox"><span>I'm 18 or over. Gigs and offers from artists I vote for</span></label>
-      <label id="where" hidden><span class="small">Your city, if you like</span><input id="city" autocomplete="address-level2" list="cities" maxlength="40" enterkeyhint="done"><datalist id="cities"></datalist></label>
-      <p id="mailed" class="small" role="status">Two a week at most.</p>
-    </section>
     <section>
       <h2>Use another device</h2>
       <div class="cardacts"><button id="get" type="button">Get a code</button><button id="have" type="button">I have a code</button></div>
@@ -139,7 +143,7 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
       <p id="wrong2" class="wrong" role="alert" hidden></p>
       <p class="devs" id="devs" hidden><button id="mine" type="button" aria-haspopup="dialog"></button></p>
     </section>
-    <p class="small"><a href="privacy.html" style="color:inherit">Privacy, or remove your details</a></p>
+    <p class="links1"><button id="mail" type="button" hidden>Email choices</button><a href="privacy.html">Privacy, or remove your details</a></p>
   </div>
 </main>
 <dialog id="panel" aria-labelledby="ptitle">
@@ -199,7 +203,7 @@ function draw() {
   $("name").textContent = known || "You";
   $("pic").replaceChildren(me.photo ? Object.assign(new Image(), { src: me.photo, alt: "" }) : [...(known || "?")][0].toUpperCase());
   $("crew").hidden = !me.crew; if (me.crew) $("crew").textContent = `${me.crew.name}, backing ${me.crew.artist}`;
-  drawJoin(); $("acts").hidden = !me.signed || !me.name;
+  drawJoin(); $("edit").hidden = $("mail").hidden = !me.signed;
   // A picture needs a name and email first, so the pen waits for them.
   $("photo").classList.toggle("can", mayAdd()); $("file").disabled = !mayAdd();
   $("file").setAttribute("aria-label", me.photo ? "Change picture" : "Add a picture"); $("photo").title = mayAdd() ? $("file").getAttribute("aria-label") : "";
@@ -224,14 +228,15 @@ function drawJoin() {
   if (!me.signed && joining !== name) showJoin({ title: name ? "Add your email" : "Sign up", shape: name ? "mail" : "you", why: name ? "Then your votes count." : "", button: name ? "Add" : "Sign up", name, cross: false });
   joining = me.signed ? undefined : name;
 }
-$("edit").addEventListener("click", () => openPanel("name"));
+$("edit").addEventListener("click", () => openPanel("edit"));
+$("mail").addEventListener("click", () => toEmails());
 $("more").addEventListener("click", () => openPanel("songs"));
 $("file").addEventListener("change", e => {
   const file = e.target.files[0]; e.target.value = "";
   if (file) run(async () => {
     const photo = await cutPicture(file);
-    await call("profile", { photo });
-  });
+    await call("profile", { photo }); if ($("panel").open) redraw?.();
+  }).then(() => { const says = $("pbody").querySelector(".save .wrong"); if (says) says.textContent = $("wrong").hidden ? "" : $("wrong").textContent; });
 });
 const menu = (open, back) => { $("menu").hidden = !open; if (open && back) $("new").focus({ preventScroll: true }); else if (!open && back) $("file").focus({ preventScroll: true }); };
 let choosing = false;
@@ -271,58 +276,77 @@ async function drop(id) {
   try { await call("disconnect", { id }); sure = ""; } catch (e) { failed = e.message; }
   busy = false; $("panel").removeAttribute("aria-busy"); draw(); $("ptitle").focus();
 }
-// Changing a name. What is typed stays put if the page refreshes behind it.
-function fillName() {
-  $("ptitle").textContent = "Edit name"; $("ptitle").append(sheet.shape("you"));
-  if ($("newname")) return;
-  const form = el("form", "", "rename"), label = el("label", "First name"), input = el("input"), save = el("button", "Save", "main"), wrong = el("p", "", "wrong");
-  form.noValidate = true; save.type = "submit"; wrong.setAttribute("role", "alert");
-  Object.assign(input, { id: "newname", name: "given-name", autocomplete: "given-name", maxLength: 20, value: me.name, enterKeyHint: "done" });
-  label.append(input); form.append(label, save, wrong); $("pbody").replaceChildren(form);
-  form.addEventListener("submit", async e => {
-    e.preventDefault();
-    if (busy) return;
-    busy = true; wrong.textContent = "";
-    try { await call("profile", { name: input.value }); set("name", me.name); $("panel").close(); draw(); $("edit").focus(); }
-    catch (e) { wrong.textContent = e.message; input.focus(); }
-    busy = false;
-  });
-}
-// Their Instagram, TikTok and X. The page shows only the icons they added, and a pen to change them.
 function drawApps() {
-  const row = SOCIALS.links(me.socials, "You"), edit = tap(row ? "" : "Add your socials", () => openPanel("socials"), row ? "round" : "addapps");
-  $("apps").hidden = !mayAdd();
-  edit.id = "editapps"; edit.setAttribute("aria-haspopup", "dialog");
-  if (row) { edit.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>'; edit.setAttribute("aria-label", "Edit your socials"); edit.title = "Edit"; row.append(edit); }
-  else edit.insertAdjacentHTML("afterbegin", Object.keys(SOCIALS.APPS).map(SOCIALS.icon).join(""));
-  $("apps").replaceChildren(row || edit);
+  const row = SOCIALS.links(me.socials, "You");
+  $("apps").hidden = !row; $("apps").replaceChildren(...(row ? [row] : []));
 }
-function fillSocials() {
-  $("ptitle").textContent = "Your socials"; $("ptitle").append(sheet.shape("at"));
+// ---- The edit sheet: picture, name, socials and email choices in one place, with one Save. The picture saves
+// as soon as it is chosen. Drawn once, so what is typed stays put when the page refreshes behind it.
+let mails = null; // the two email choices and the city, once the server has said
+function fillEdit() {
+  $("ptitle").textContent = "Edit profile"; $("ptitle").append(sheet.shape("you"));
   if ($("pbody").firstChild) return;
-  const form = el("form", "", "join"), save = el("button", "Save", "main"), wrong = el("p", "", "wrong"), inputs = {};
-  form.noValidate = true; save.type = "submit"; wrong.setAttribute("role", "alert");
+  const form = el("form", "", "join edits"), wrong = el("p", "", "wrong"), ic = d => `<svg class="ic" aria-hidden="true" viewBox="0 0 24 24">${d}</svg>`, inputs = {};
+  const line = (key, icon, hint, more) => {
+    const box = el("label", "", "line"), input = inputs[key] = el("input"); box.innerHTML = icon;
+    Object.assign(input, { placeholder: hint, ...more }); input.setAttribute("aria-label", hint); box.append(input); return box;
+  };
+  form.noValidate = true; wrong.setAttribute("role", "alert");
+  // Picture
+  const pic = el("div", "", "pic1"), say = (key, text) => { for (const k in inputs) inputs[k].toggleAttribute("aria-invalid", k === key); wrong.textContent = text || ""; if (key) inputs[key].focus(); };
+  const drawPic = () => {
+    const has = !!me.photo, acts = el("div", "", "cardacts"), mug = el("span", me.photo ? "" : [...(me.name || "?")][0].toUpperCase(), "mug");
+    if (has) mug.append(Object.assign(new Image(), { src: me.photo, alt: "" }));
+    acts.append(tap(has ? "New picture" : "Add a picture", () => { choosing = true; $("file").click(); choosing = false; }));
+    if (has) acts.append(tap("Remove", async () => { await run(() => call("profile", { photo: null })); drawPic(); pic.querySelector("button").focus(); }));
+    pic.replaceChildren(mug, acts); pic.hidden = !mayAdd();
+  };
+  redraw = drawPic; drawPic();
+  form.append(pic, line("name", ic('<circle cx="12" cy="8" r="4"/><path d="M4 20.5c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>'), "First name", { id: "newname", name: "given-name", autocomplete: "given-name", maxLength: 20, value: me.name || get("name", "") }), el("h3", "Socials"));
   for (const [app, { name }] of Object.entries(SOCIALS.APPS)) {
-    const line = el("label", "", "line"), input = inputs[app] = el("input"); line.innerHTML = SOCIALS.icon(app);
-    Object.assign(input, { value: me.socials[app] || "", placeholder: `${name} username`, autocapitalize: "none", autocomplete: "off", spellcheck: false, maxLength: 60 });
-    input.setAttribute("aria-label", `${name} username`); input.setAttribute("autocorrect", "off"); line.append(input); form.append(line);
+    form.append(line(app, SOCIALS.icon(app), `${name} username`, { value: me.socials[app] || "", autocapitalize: "none", autocomplete: "off", spellcheck: false, maxLength: 60 }));
+    inputs[app].setAttribute("autocorrect", "off");
   }
-  const say = (app, text) => { for (const k in inputs) inputs[k].toggleAttribute("aria-invalid", k === app); wrong.textContent = text || ""; if (app) inputs[app].focus(); };
-  form.append(el("p", "Seen by friends you battle, and by Nxxtup.", "small"), wrong, save); $("pbody").replaceChildren(form);
+  form.append(el("p", "Seen by friends you battle, your crew and Nxxtup.", "small"));
+  // Emails: two free choices. A city only helps to pick gigs.
+  const box = el("div"); box.id = "emails"; box.hidden = true;
+  const want = (id, d, text) => `<label class="want">${ic(d)}<span>${text}</span><input id="${id}" type="checkbox"></label>`;
+  box.innerHTML = `<h3 id="mailtitle" tabindex="-1">Email me about</h3><div class="wants" role="group" aria-labelledby="mailtitle">${want("yes", '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>', "My songs, Top 10 and battles")}${want("offers", '<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v12"/>', "Gigs and offers. I'm 18 or over")}</div>`;
+  const where = el("div"), list = el("datalist"); where.id = "where"; list.id = "cities";
+  list.append(...window.CITIES.map(value => Object.assign(el("option"), { value })));
+  where.append(line("city", ic('<path d="M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.5"/>'), "Your city, if you like", { id: "city", autocomplete: "address-level2", maxLength: 40 }), list); inputs.city.setAttribute("list", "cities");
+  box.append(where, el("p", "Two a week at most.", "small")); form.append(box);
+  const save = el("div", "", "save"), go = el("button", "Save", "main"); go.type = "submit"; save.append(wrong, go); form.append(save);
+  box.querySelector("#offers").addEventListener("change", e => { where.hidden = !e.target.checked; });
+  $("pbody").replaceChildren(form); showMails();
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (busy) return;
-    const typed = {};
-    for (const app in inputs) { const { is, wrong } = SOCIALS.read(app, inputs[app].value); if (wrong) return say(app, wrong); typed[app] = is; }
-    busy = true; say();
-    try { await call("profile", { socials: typed }); $("panel").close(); draw(); $("editapps").focus(); } catch (e) { say(null, e.message); }
-    busy = false;
+    const socials = {};
+    for (const app in SOCIALS.APPS) { const { is, wrong } = SOCIALS.read(app, inputs[app].value); if (wrong) return say(app, wrong); socials[app] = is; }
+    const name = inputs.name.value.trim(); if (!name) return say("name", "Add your first name.");
+    const news = {}, now = { yes: $("yes").checked, offers: $("offers").checked, city: $("city").value.trim() };
+    if (mails && !mails.none) {
+      for (const k of ["yes", "offers"]) if (now[k] !== mails[k]) news[k] = now[k];
+      if (now.offers && now.city !== (mails.city || "")) news.city = now.city;
+    }
+    busy = true; go.disabled = true; say(); let at = null;
+    try {
+      if (Object.keys(news).length) { at = "city"; await choose(news); at = null; }
+      try { await call("profile", { name, socials }); } catch (e) { at = /first name/i.test(e.message) ? "name" : null; throw e; }
+      set("name", me.name); $("panel").close(); draw(); $("edit").focus();
+    } catch (e) { say(at === "city" && !e.city ? null : at, e.message || "That did not save. Try again."); }
+    busy = false; go.disabled = false;
   });
+}
+let redraw = null;
+function showMails() {
+  const box = $("emails"); if (!box || !box.hidden || !mails || mails.none) return;
+  box.hidden = false; $("yes").checked = mails.yes; $("offers").checked = mails.offers; $("city").value = mails.city || ""; $("where").hidden = !mails.offers;
 }
 // `at` is the device whose buttons just changed, so the keyboard stays there.
 function fill(at) {
-  if (showing === "name") return fillName();
-  if (showing === "socials") return fillSocials();
+  if (showing === "edit") return fillEdit();
   if (showing === "called") { $("ptitle").textContent = "You called it"; if (!$("pbody").firstChild) $("pbody").append(calledList(calls())); return; }
   const songs = showing === "songs", list = el("ol", "", songs ? "liked" : "devices");
   $("ptitle").textContent = songs ? "Songs you like" : "Connected devices";
@@ -331,7 +355,7 @@ function fill(at) {
   $("pbody").replaceChildren(list, ...(failed ? [wrong] : []));
   if (at) list.querySelector(`[data-id="${at}"] button`)?.focus();
 }
-function openPanel(what) { showing = what; sure = failed = ""; $("pbody").replaceChildren(); fill(); $("pbody").scrollTop = 0; $("panel").style.transform = ""; sheet.pin(); $("panel").showModal(); ($("newname") || $("ptitle")).focus(); }
+function openPanel(what) { showing = what; sure = failed = ""; $("pbody").replaceChildren(); fill(); $("pbody").scrollTop = 0; $("panel").style.transform = ""; sheet.pin(); $("panel").showModal(); $("ptitle").focus(); }
 $("mine").addEventListener("click", () => { openPanel("devices"); if (!busy) call("me").then(() => { if (showing === "devices" && !sure) draw(); }, () => {}); }); // the newest list, not the one from when the page opened
 $("panel").addEventListener("click", e => { if (e.target === $("panel")) $("panel").close(); }); // the dark part around it
 document.addEventListener("click", e => { if (!e.target.closest("#menu, #photo")) menu(false); });
@@ -362,23 +386,21 @@ const freshen = () => { if (!busy && me && !document.hidden) { voter = get("vote
 addEventListener("storage", e => { if (["nxtup.voted", "nxtup.voter", "nxtup.name"].includes(e.key)) freshen(); });
 addEventListener("pageshow", e => { if (e.persisted) freshen(); });
 document.addEventListener("visibilitychange", freshen);
-// ---- Emails: two choices, saved as soon as they are tapped
-const choose = async emails => { const res = await fetch("api/fans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, emails }) }); const now = await res.json().catch(() => ({})); if (!res.ok) throw new Error(now.field ? now.error : ""); $("mail").hidden = !!now.none; $("yes").checked = now.yes; $("offers").checked = now.offers; $("where").hidden = !now.offers; if ($("city") !== document.activeElement || emails.city !== undefined) $("city").value = now.city || ""; };
-const emailing = () => get("fan", false) ? choose(true).then(() => { if (location.hash === "#emails") $("mail").scrollIntoView(); }, () => {}) : 0;
-for (const k of ["yes", "offers"]) $(k).addEventListener("change", async e => {
-  const on = e.target.checked; $("yes").disabled = $("offers").disabled = true;
-  try { await choose({ [k]: on }); $("mailed").textContent = on ? "Saved. Two a week at most." : "Saved."; }
-  catch { e.target.checked = !on; $("mailed").textContent = "That did not save. Try again."; }
-  $("yes").disabled = $("offers").disabled = false; e.target.focus();
-});
-$("cities").append(...window.CITIES.map(value => Object.assign(document.createElement("option"), { value })));
-$("city").addEventListener("change", async e => {
-  try { await choose({ city: e.target.value }); $("mailed").textContent = "Saved."; } catch (x) { $("mailed").textContent = x.message || "That did not save. Try again."; }
-});
-$("city").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
-const useCode = () => { if (location.hash === "#code") $("have").click(); };
-addEventListener("hashchange", useCode);
-call("me").then(() => { draw(); emailing(); useCode(); }, e => { $("wait").textContent = e.message; });
+// ---- Email choices live in the edit sheet. This reads them, or changes the ones given.
+async function choose(emails) {
+  const res = await fetch("api/fans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, emails }) }), now = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(now.field ? now.error : ""), { city: now.field === "city" });
+  mails = now; showMails();
+}
+const emailing = () => get("fan", false) ? choose(true).catch(() => {}) : 0;
+async function toEmails() {
+  if (!me?.signed) return;
+  openPanel("edit"); if (!mails) await emailing();
+  if (showing === "edit" && !$("emails").hidden) { $("mailtitle").scrollIntoView({ block: "start" }); $("mailtitle").focus({ preventScroll: true }); }
+}
+const useHash = () => { if (location.hash === "#code") $("have").click(); if (location.hash === "#emails") toEmails(); if (location.hash === "#edit" && me?.signed) openPanel("edit"); };
+addEventListener("hashchange", useHash);
+call("me").then(() => { draw(); emailing(); useHash(); }, e => { $("wait").textContent = e.message; });
 </script>
 </body>
 </html>

@@ -406,7 +406,6 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 .folk li{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0}
 .folk li+li{border-top:1px solid rgb(21 18 12/.18)}
 .folk b{flex:1;font-size:17px;font-weight:800;overflow-wrap:anywhere}
-.folk .report{min-height:40px;padding:6px 0;border-color:transparent;background:none;font-size:14px;font-weight:400;text-decoration:underline}
 .kinds{display:flex;gap:8px;margin:12px 0}
 .fields select{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
 @media(min-width:901px){
@@ -440,9 +439,6 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 .liked b,.liked span span{display:block}
 .liked b{font-size:17px;font-weight:800}
 .liked .ic{flex:none;fill:currentColor}
-.theirs{margin-top:14px;border-top:1px solid var(--k);padding-top:12px}
-.theirs summary{cursor:pointer;font-weight:700}
-.theirs .cardacts{margin-top:12px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #you{display:none;margin-left:auto;align-items:center;gap:8px;min-height:40px;padding:7px 14px;border:1.5px solid var(--k);border-radius:6px;color:var(--k);font-size:16px;font-weight:700;line-height:1.2;text-decoration:none}
 [data-page=home] #you{display:inline-flex}
@@ -450,7 +446,6 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 @media(hover:hover){#you:hover{background:var(--k);color:var(--w)}.liked :is(a,button):hover:not(:disabled){background:var(--k)!important;color:var(--w)!important}}
 .cardacts .more{align-self:center;padding:8px;color:inherit;font-size:15px}
 .social .report{min-height:40px;padding:6px 8px;border-color:transparent;background:none;font-size:14px;font-weight:400;text-decoration:underline}
-.theirs .report{margin-left:-8px}
 @media(max-width:350px){.total{font-size:18px}}
 /* Opened from a phone's home screen there are no browser bars, so keep clear of the notch and the home bar. */
 #gate,body.open #app,.paper,body:has(>.me){padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -509,18 +504,11 @@ html:has(#panel[open]){overflow:hidden}
 .apart .more3{min-height:44px;margin:4px 0 0;padding:4px 12px;border:0;background:none;font-size:15px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 /* Instagram, TikTok and X: one black circle each, with the username only read out. */
 .apps{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.apps a,.apps .round{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1.5px solid var(--k);border-radius:50%;background:var(--k);color:var(--w)}
+.apps a{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1.5px solid var(--k);border-radius:50%;background:var(--k);color:var(--w)}
 .app{width:20px;height:20px;fill:currentColor}
-.apps .round{background:none;color:var(--k)}
 .mine:not([hidden]){margin-top:16px}
-.join .line+.small{margin:10px 0}
-.addapps{gap:9px;min-height:44px;padding:0 16px}
-.addapps .app{width:18px;height:18px}
-.line .app{position:absolute;left:14px;width:18px;height:18px;pointer-events:none}
-.findthem{display:flex;align-items:center;gap:14px;margin:14px 0}
-.findthem p{margin:0}
 #pbody>.apps{margin:0 0 16px}
-@media(hover:hover){.apps a:hover,.apps .round:hover:not(:disabled){background:var(--y);color:var(--k)}}
+@media(hover:hover){.apps a:hover{background:var(--y);color:var(--k)}}
 /* A short question: only as tall as it needs. */
 .ptop:has(.shape),#panel.short .ptop{--cut:var(--y);position:relative;isolation:isolate;overflow:hidden;align-items:flex-end;min-height:132px;padding-bottom:18px;background:var(--y)}
 .ptop .shape{right:58px;bottom:-26px;width:124px;height:124px}
@@ -600,3 +588,27 @@ section.called:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:
 /* The keyboard is see-through at its edges, so the panel carries on behind it. */
 #panel.typing{box-shadow:0 20dvh var(--w),0 40dvh var(--w)}
 .tapped :focus-visible:not(input,select,textarea){outline:none!important}
+
+/* ---- One person: a yellow top with their picture and name. A fan's profile, and a fan in the admin. */
+#panel .ptop:has(.who1){position:relative;align-items:flex-end;min-height:132px;padding-bottom:18px;background:var(--y)}
+.ptop:has(.who1) #shut{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;margin:0;border-radius:50%;background:var(--w)}
+.who1{display:flex;align-items:center;gap:14px;min-width:0;font-size:28px;font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1;overflow-wrap:anywhere}
+.who1 .mug{width:76px;height:76px;font-size:36px;letter-spacing:0}
+.who1 h2{font:inherit;letter-spacing:inherit}
+.goback{position:absolute;top:calc(14px + env(safe-area-inset-top));left:12px;max-width:calc(100% - 80px);min-height:44px;padding:4px 10px;border:0;background:none;font-size:15px;font-weight:600;letter-spacing:0;font-stretch:100%}
+.goback span{overflow:hidden;text-overflow:ellipsis}
+#panel.short .pbody>h3{margin:0 0 4px;font-size:14px;font-weight:400;opacity:.75}
+#panel.short .pbody>p{margin:0;font-size:15px}
+#panel.short .pbody .liked{margin:0 -10px}
+#panel.short .liked button{padding-inline:10px}
+.pbody>.report{margin:14px 0 0 -8px;min-height:44px;padding:6px 8px;border-color:transparent;background:none;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+.peek{display:flex;justify-content:flex-start;gap:12px;width:100%;min-height:48px;padding:0;border:0;background:none;color:inherit;text-align:left;white-space:normal}
+.peek b{overflow-wrap:anywhere;min-width:0}
+.peek .ic{width:15px;height:15px;margin-left:-6px}
+.folk .peek{min-height:64px;margin:-8px -10px;padding:8px 10px;width:calc(100% + 20px);border-radius:8px}
+.folk .peek b{flex:1}.folk .peek .ic{width:18px;height:18px}
+.side3 .peek{gap:10px;min-height:44px;font-size:inherit;font-weight:inherit}
+.side3 .peek b{font-weight:inherit}
+@media(hover:hover){.side3 .peek:hover:not(:disabled){background:none!important;text-decoration:underline;text-underline-offset:3px}.folk .peek:hover:not(:disabled){background:rgb(21 18 12/.08);color:inherit}.goback:hover{background:rgb(21 18 12/.1)!important}}
+#panel.short .ptop:has(.goback){padding-top:calc(62px + env(safe-area-inset-top))}
+#panel.short .liked li+li::before{margin:0 10px}

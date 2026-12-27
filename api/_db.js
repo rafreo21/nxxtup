@@ -202,6 +202,10 @@ const STEPS = [
   // Instagram, TikTok and X usernames, as { app: username }. See socials.js.
   async run => {
     await run("alter table nxtup.profiles add column socials jsonb");
+  },
+  // Said yes to crewmates seeing the last songs they voted for and their socials. Empty for anyone who joined before that was said.
+  async run => {
+    await run("alter table nxtup.members add column open boolean");
   }
 ];
 
