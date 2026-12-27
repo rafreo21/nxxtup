@@ -23,6 +23,23 @@ th:first-child,td:first-child{text-align:left}
 .line{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;min-height:52px;margin:0;padding:10px 0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
 .line b{font-weight:750;line-height:1.25;overflow-wrap:anywhere}
 .line b span,.line small{display:block;font-size:14px;font-weight:400;line-height:1.35}
+.fan{grid-template-columns:44px 1fr auto}
+.fan .mug{background:var(--y);color:var(--k)}
+.fan .mug.no{background:rgb(21 18 12/.12)}
+/* One fan: a yellow top with their letter, then two big numbers and what they said yes to. */
+#panel .ptop:has(.who1){position:relative;align-items:flex-end;min-height:132px;padding-bottom:18px;background:var(--y)}
+.ptop:has(.who1) #shut{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;margin:0;border-radius:50%;background:var(--w)}
+.who1{display:flex;align-items:center;gap:14px;min-width:0;font-size:28px;font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1;overflow-wrap:anywhere}
+.who1 .mug{width:76px;height:76px;font-size:36px;letter-spacing:0}
+.pbody:has(.sums){padding-top:18px}
+.sums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.sums>div{position:relative;isolation:isolate;overflow:hidden;margin:0;padding:12px 14px;border-radius:10px;background:var(--k);color:var(--w);font-size:14px}
+.sums b{display:block;color:var(--y);font-size:44px;font-weight:900;font-stretch:112%;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.sums b.words{padding:11px 0;font-size:20px;letter-spacing:-.02em}
+.says{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;font-size:14px}
+.says li{display:flex;align-items:center;gap:7px;padding:7px 12px 7px 9px;border:2px solid var(--k);border-radius:20px;background:var(--y);font-weight:600}
+.says .no{border-color:rgb(21 18 12/.3);background:none;font-weight:400}
+.says .ic{width:16px;height:16px}
 .line small{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 button.line:focus-visible{outline-offset:2px}
 @media(hover:hover){button.line:hover:not(:disabled){background:rgb(21 18 12/.06);box-shadow:-8px 0 rgb(21 18 12/.06),8px 0 rgb(21 18 12/.06)}}
@@ -79,7 +96,8 @@ button.line:focus-visible{outline-offset:2px}
 .tip{position:absolute;bottom:calc(100% - 34px);z-index:2;padding:8px 11px;border-radius:6px;background:var(--w);color:var(--k);font-size:14px;line-height:1.4;white-space:nowrap;pointer-events:none;transform:translateX(-50%)}
 .tip[hidden]{display:none}
 .small3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.small3 .tile{padding:14px 10px 14px 12px;border:1.5px solid var(--k)}
+.small3 .tile{position:relative;isolation:isolate;overflow:hidden;padding:14px 10px 14px 12px;border:2px solid var(--k)}
+.tile>.shape{position:static;display:block;width:26px;height:26px;margin-bottom:8px}
 .small3 h2{font-size:14px}
 .small3 .big{font-size:clamp(28px,9vw,40px);margin:4px 0 2px}.small3 .long{font-size:clamp(20px,6.4vw,30px)}
 .small3 p{font-size:14px;opacity:.75}
@@ -87,14 +105,15 @@ button.line:focus-visible{outline-offset:2px}
 .daily .cols{grid-template-columns:repeat(7,1fr);margin-top:12px}
 .daily .pile{height:96px;border-color:rgb(21 18 12/.4)}
 .daily .pile i{background:var(--k);border-radius:4px 4px 0 0}
-.tops{border:1.5px solid var(--k)}
-.tops>div+div{margin-top:14px;padding-top:14px;border-top:1px solid rgb(21 18 12/.18)}
-.tops strong{display:block;font-size:24px;font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1.1;margin:4px 0 3px;overflow-wrap:anywhere}
+.tops{background:var(--k);color:var(--w)}
+.tops>div+div{margin-top:16px;padding-top:16px;border-top:1px solid rgb(255 250 240/.25)}
+.tops strong{display:block;color:var(--y);font-size:clamp(28px,8vw,36px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1;margin:6px 0 6px;overflow-wrap:anywhere}
 .tops.across>div{min-width:0}
 .halves{display:grid;gap:12px}
-.split{border:1.5px solid var(--k)}.split ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px;font-size:15px}
-.split li{display:grid;grid-template-columns:1fr auto;gap:5px 12px}.split b{font-weight:500;font-variant-numeric:tabular-nums}
-.split i{grid-column:1/-1;height:8px;min-width:3px;border-radius:0 4px 4px 0;background:var(--k)}
+.split{border:2px solid var(--k)}.split ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px;font-size:15px}
+.split li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 10px}.split .ic{width:20px;height:20px;stroke-width:2}.split li>span:first-child{grid-column:1/3}.split b{font-weight:800;font-variant-numeric:tabular-nums}
+.split i{grid-column:1/-1;height:14px;min-width:3px;border-radius:0 4px 4px 0;background:var(--k)}
+.split li:first-child i{background:var(--y);box-shadow:inset 0 0 0 2px var(--k)}
 .split p{margin-top:12px;opacity:.75}
 .many{gap:2px}.daily .many{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.many .pile{width:100%;max-width:14px}.many .when{padding:3px 0;min-height:23px;overflow:visible;white-space:nowrap}
 .asTable{margin-top:20px;font-size:15px}.asTable summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -111,8 +130,9 @@ button.line:focus-visible{outline-offset:2px}
   .board{grid-template-columns:2fr 1fr;gap:16px}
   .small3{grid-template-columns:1fr;gap:16px}
   .halves{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:16px}
-  .across{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}.tops.across>div+div{margin:0;padding:0 0 0 16px;border:0;border-left:1px solid rgb(21 18 12/.18)}
+  .across{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}.tops.across>div+div{margin:0;padding:0 0 0 16px;border:0;border-left:1px solid rgb(255 250 240/.25)}
   .small3 .tile{display:flex;flex-direction:column;justify-content:center;padding:18px 20px}
+  .tile>.shape{position:absolute;right:14px;bottom:-20px;width:116px;height:116px;margin:0;color:var(--y)}
   .small3 h2{font-size:16px}.small3 .big{font-size:52px}.small3 .long{font-size:44px}
   .hero{padding:24px 26px;display:grid;grid-template-columns:minmax(200px,auto) 1fr;gap:0 28px;align-items:end}
   .hero .cols{margin-top:0}
@@ -282,15 +302,19 @@ function page(data) {
 
   // ---- Fans
   const seen = f => f.quiet ? "Not counted" : f.last ? date(f.last) : "–";
-  const fanRow = f => { const b = tap(null, () => fan(f), "line"); b.append(el("b", f.name, [el("span", (f.email || "No email") + (f.city ? `, ${f.city}` : ""))]), el("small", count(votes.filter(v => fans[v.fan] === f).length, "vote"))); return el("li", null, [b]); };
+  const fanRow = f => { const b = tap(null, () => fan(f), "line fan"); b.append(face(f), el("b", f.name, [el("span", (f.email || "No email") + (f.city ? `, ${f.city}` : ""))]), el("small", count(votes.filter(v => fans[v.fan] === f).length, "vote"))); return el("li", null, [b]); };
+  const face = f => { const m = el("span", [...f.name][0].toUpperCase(), [], f.email ? "mug" : "mug no"); m.setAttribute("aria-hidden", "true"); return m; };
   const fact = (k, v) => [el("dt", k), el("dd", v)];
   function fan(f) {
     const theirs = votes.filter(v => fans[v.fan] === f);
     const at = SOCIALS.links(f.socials, f.name);
-    open(f.name, ...(at ? [at] : []), el("dl", null, [
-      ...fact("Email", f.email || "None"), ...fact("Wants emails", f.emails ? "Yes" : "No"), ...fact("Wants offers", f.offers ? "Yes, 18 or over" : "No"), ...(f.city ? fact("City", f.city) : []), ...fact("Joined", moment(f.joined)), ...fact("Last visit", seen(f)),
-      ...fact("Songs played", f.quiet ? "Not counted" : String(f.played))
+    const sum = (n, word) => el("div", null, [el("b", String(n), [], typeof n === "string" ? "words" : ""), word]);
+    const said = (yes, word) => el("li", null, [icon(yes ? "M5 12.5l4.5 4.5L19 7.5" : "M6 6l12 12M18 6 6 18"), word], yes ? "" : "no");
+    open("", ...(at ? [at] : []), el("div", null, [sum(theirs.length, theirs.length === 1 ? "vote" : "votes"), f.quiet ? sum("Not counted", "songs played") : sum(f.played, f.played === 1 ? "song played" : "songs played")], "sums"),
+      el("ul", null, [said(f.emails, f.emails ? "Wants emails" : "No emails"), said(f.offers, f.offers ? "Wants offers, 18 or over" : "No offers")], "says"), el("dl", null, [
+      ...fact("Email", f.email || "None"), ...(f.city ? fact("City", f.city) : []), ...fact("Joined", moment(f.joined)), ...fact("Last visit", seen(f))
     ], "facts"), ...(theirs.length ? voteList(theirs) : [el("h3", "Votes"), none("No votes yet.")]));
+    $("ptitle").replaceChildren(el("span", null, [Object.assign(face(f), { className: "mug" }), el("span", f.name)], "who1"));
   }
   const voteList = all => [el("h3", count(all.length, "vote")), pages(all, {
     row: v => el("li", null, [el("div", null, [el("b", song(v.song).title, [el("span", song(v.song).artist)]), el("small", moment(v.at))], "line")]),
@@ -386,8 +410,8 @@ function page(data) {
       el("div", null, [el("span", `${w.new} new`), el("span", `${back} came back`, [], "old")], "key"), ...(rate ? [el("p", rate, [], "rate")] : []), el("p", `Came back: here ${unit === "day" ? "on" : "in"} an earlier ${unit} too. One person on a phone and a laptop is two visitors.`, [], "rate")]), cols], "tile hero");
 
     const change = k => at === first ? "" : w[k] === was[k] ? "Same as before" : `${Math.abs(w[k] - was[k])} ${w[k] > was[k] ? "more" : "fewer"} than before`;
-    const tile = (title, k) => el("section", null, [el("h2", title), el("strong", String(w[k]), [], w[k] > 999 ? "big long" : "big"), ...(change(k) ? [el("p", change(k))] : [])], "tile");
-    const three = el("div", null, [tile("Votes", "votes"), tile("Songs watched", "plays"), tile("Sign-ups", "joined")], "small3");
+    const tile = (title, k, shape) => el("section", null, [sheet.shape(shape), el("h2", title), el("strong", String(w[k]), [], w[k] > 999 ? "big long" : "big"), ...(change(k) ? [el("p", change(k))] : [])], "tile");
+    const three = el("div", null, [tile("Votes", "votes", "heart"), tile("Songs watched", "plays", "play"), tile("Sign-ups", "joined", "you")], "small3");
 
     // A week shows its seven days, a month all of its days with a date under every seventh.
     const dates = Array.from({ length: U.days }, (_, i) => earlier(at, -i)).filter(d => unit === "week" || d.slice(0, 7) === at.slice(0, 7)), top = Math.max(1, ...dates.map(d => visits[d] || 0));
@@ -400,11 +424,13 @@ function page(data) {
     const tops = el("section", null, [best("Most voted", w.voted, "vote", "No votes."), best("Most watched", w.watched, "time", "Nothing watched.")], U.days ? "tile tops" : "tile tops across");
 
     // Devices and places. Nothing shows until there are enough visitors that nobody can be picked out.
+    const PHONE = "M9 2.5h6a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM11 18.5h2", PIN = "M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z";
+    const marks = { iPhone: PHONE, Android: PHONE, Windows: "M3 4.5h18v12H3zM8 20h8", "Mac or iPad": "M5 5h14v11H5zM2 19.5h20" };
     const split = (title, got, says) => {
       const s = el("section", null, [el("h2", title)], "tile split"), left = w.visitors - (got?.all || 0);
       if (!got?.rows) s.append(el("p", `Shows from ${least} counted visitors, so nobody can be picked out. ${got?.all || 0} so far.`));
       else {
-        s.append(el("ul", null, got.rows.map(([n, many]) => { const b = el("i", null); b.style.width = many / got.rows[0][1] * 100 + "%"; return el("li", null, [el("span", says(n)), el("b", String(many)), b]); })));
+        s.append(el("ul", null, got.rows.map(([n, many]) => { const b = el("i", null); b.style.width = many / got.rows[0][1] * 100 + "%"; return el("li", null, [...(marks[n] || title === "Places" ? [icon(marks[n] || PIN)] : []), el("span", says(n)), el("b", String(many)), b]); })));
         if (left > 0) s.append(el("p", `${left} more came before we counted this.`));
       }
       return s;

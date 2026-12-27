@@ -763,7 +763,7 @@ function askFor({ key, title, button, place, then }) {
   if (asking?.key === key) return stopAsking(); // a second tap on the same thing changes your mind
   hideCard();
   asking = { key, place, then };
-  const heading = showJoin({ title, button, why: waitingVotes(), name: store.get("name", "") });
+  const heading = showJoin({ title, button, shape: "heart", why: waitingVotes(), name: store.get("name", "") });
   askBox.hidden = false; placeAsk();
   heading.focus({ preventScroll: true });
   askBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -780,12 +780,16 @@ function askSong(v, row) {
 function askSheet(from, { title, why = waitingVotes(), button, then }) {
   if (asking) stopAsking();
   asking = { key: {}, sheet: true, place: () => $("pbody"), then };
-  showJoin({ title, button, why, name: store.get("name", ""), bare: true });
+  showJoin({ title, button, name: store.get("name", ""), bare: true });
   $("pbody").replaceChildren(askBox); askBox.hidden = false;
-  shortSheet(from, title);
+  shortSheet(from, title, { why, shape: store.get("name", "") ? "mail" : "you" });
 }
-function shortSheet(from, title) {
-  $("whose").replaceChildren(Object.assign(document.createElement("h2"), { id: "ptitle", tabIndex: -1, textContent: title }));
+// A short question wears a yellow top with one big shape, and at most one line under its title.
+function shortSheet(from, title, { why = "", shape } = {}) {
+  const words = document.createElement("div");
+  words.append(Object.assign(document.createElement("h2"), { id: "ptitle", tabIndex: -1, textContent: title }));
+  if (why) words.append(Object.assign(document.createElement("p"), { textContent: why }));
+  $("whose").replaceChildren(words, ...(shape ? [sheet.shape(shape)] : []));
   $("pfoot").hidden = true; $("panel").classList.add("short");
   sheet.open(from); $("ptitle").focus({ preventScroll: true });
 }
@@ -849,15 +853,16 @@ async function nudge() {
     if (me.signed && mayNudge()) { nudgedNow(); store.set("pictured", true); askPicture(me.name || store.get("name", "")); }
   } catch {} finally { nudging = false; } // the next visit tries again
 }
-function thanks(title, text) {
-  const words = Object.assign(document.createElement("p"), { textContent: text }), ok = Object.assign(document.createElement("button"), { type: "button", className: "main wide", textContent: "Done" });
+function thanks(title, why) {
+  const ok = Object.assign(document.createElement("button"), { type: "button", className: "main wide", textContent: "Done" });
   ok.addEventListener("click", () => sheet.close());
-  $("pbody").replaceChildren(...(text ? [words] : []), ok); shortSheet($("where"), title);
+  $("pbody").replaceChildren(ok); shortSheet($("where"), title, { why, shape: "up" });
 }
+// Their face goes on the label of a record.
 function askPicture(name) {
   const form = document.createElement("div"); form.className = "addpic";
-  form.innerHTML = '<span class="mug" aria-hidden="true"></span><p>Friends see it in battles and crews.</p><p class="wrong" role="alert"></p><label class="main wide"><svg class="ic" aria-hidden="true"><use href="#i-you"/></svg><span>Choose a picture</span><input type="file" accept="image/*"></label>';
-  const [mug, , wrong, label] = form.children, input = label.querySelector("input");
+  form.innerHTML = `<label class="disc" for="newpic"><span class="mug" aria-hidden="true"></span><span class="badge">${CAMERA}</span></label><p class="wrong" role="alert"></p><label class="main wide">${CAMERA}<span>Choose a picture</span><input id="newpic" type="file" accept="image/*" aria-label="Choose a picture"></label>`;
+  const [disc, wrong, label] = form.children, mug = disc.firstChild, input = label.querySelector("input");
   mug.textContent = [...(name || "?")][0].toUpperCase();
   input.addEventListener("change", async () => {
     const file = input.files[0]; input.value = "";
@@ -866,13 +871,16 @@ function askPicture(name) {
     try {
       const photo = await cutPicture(file);
       await saveMe({ name, photo });
-      thanks("Looking good", "");
-      $("pbody").prepend(mug); mug.replaceChildren(Object.assign(new Image(), { src: photo, alt: "Your picture" }));
+      thanks("Looking good");
+      $("whose").querySelector(".shape").remove();
+      mug.replaceChildren(Object.assign(new Image(), { src: photo, alt: "Your picture" }));
+      const done = Object.assign(document.createElement("div"), { className: "disc turns" }); done.append(mug); $("pbody").prepend(done);
     } catch (e) { wrong.textContent = e.message; }
     input.disabled = false; form.removeAttribute("aria-busy");
   });
-  $("pbody").replaceChildren(form); shortSheet($("where"), "Add your picture");
+  $("pbody").replaceChildren(form); shortSheet($("where"), "Add your picture", { why: "Friends see it in battles and crews." });
 }
+const CAMERA = '<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8a1.5 1.5 0 0 1 1.5-1.5H8L9.5 4h5L16 6.5h3.5A1.5 1.5 0 0 1 21 8v10.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><circle cx="12" cy="13" r="3.7"/></svg>';
 
 // ---- Votes and sharing
 function vote(kind) {

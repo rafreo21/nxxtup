@@ -6,13 +6,12 @@
   const line = (d, hint, more) => `<label class="line">${icon(d)}<input placeholder="${hint}" aria-label="${hint}" ${more}></label>`;
   const FORM = `<form id="join" class="join" novalidate>
       <button id="joinNot" class="off" type="button" aria-label="Not now">${icon('<path d="M6 6l12 12M18 6L6 18"/>')}</button>
-      <h3 id="joinTitle" tabindex="-1"></h3>
-      <p id="joinWhy"></p>
+      <div class="hat" id="joinHat"><h3 id="joinTitle" tabindex="-1"></h3><p id="joinWhy"></p></div>
       ${line('<circle cx="12" cy="8" r="4"/><path d="M4 20.5c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>', "First name", 'id="joinName" name="given-name" autocomplete="given-name" maxlength="40"')}
       ${line('<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/>', "Email", 'id="joinEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254"')}
-      <fieldset><legend>Email me about</legend>
+      <fieldset><legend>Email me about</legend><div class="wants">
         <label class="want">${icon('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>')}<span>My songs, Top 10 and battles</span><input id="joinYes" type="checkbox"></label>
-        <label class="want">${icon('<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v12"/>')}<span>Gigs and offers. I'm 18 or over</span><input id="joinOffers" type="checkbox"></label>
+        <label class="want">${icon('<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 6v12"/>')}<span>Gigs and offers. I'm 18 or over</span><input id="joinOffers" type="checkbox"></label></div>
       </fieldset>
       <div id="joinWhere" hidden>${line('<path d="M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.5"/>', "Your city, if you like", 'id="joinCity" name="city" autocomplete="address-level2" list="joinCities" maxlength="40"')}<datalist id="joinCities"></datalist></div>
       <p id="joinError" class="wrong" role="alert"></p>
@@ -91,8 +90,8 @@
     $("proveAgain").addEventListener("click", () => tryCode());
     $("proveBack").addEventListener("click", () => { proving = null; check.hidden = true; form.hidden = false; $("joinEmail").focus({ preventScroll: true }); });
     // A name that is already known is not asked for again. In a panel the title is the panel's own.
-    return function show({ title, why = "", button, name = "", bare = false, cross = !bare }) {
-      $("joinTitle").textContent = title; $("joinTitle").hidden = bare; $("joinWhy").textContent = why; $("joinNot").hidden = !cross;
+    return function show({ title, why = "", button, name = "", shape = "you", bare = false, cross = !bare }) {
+      $("joinTitle").textContent = title; $("joinHat").hidden = bare; $("joinHat").querySelector(".shape")?.remove(); $("joinHat").append(window.sheet.shape(shape)); $("joinWhy").textContent = why; $("joinNot").hidden = !cross;
       go.textContent = send.textContent = button; $("joinError").textContent = "";
       if (name) $("joinName").value = name;
       $("joinName").parentElement.hidden = !!name;

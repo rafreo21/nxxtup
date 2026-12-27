@@ -90,5 +90,18 @@ window.sheet = (() => {
     if (far) close();
   };
   top.addEventListener("pointerup", letGo); top.addEventListener("pointercancel", letGo);
-  return { open, close, pin };
+  // The big flat shape at the top of a short question, like the ones on the four boxes. Decoration only.
+  const SHAPES = {
+    mail: '<path d="M1 4h22v16H1z"/><path class="cut" d="M1 5.5l11 8 11-8"/>',
+    heart: '<path d="M12 21.5 2.8 12.3a5.7 5.7 0 0 1 8.1-8.1L12 5.3l1.1-1.1a5.7 5.7 0 0 1 8.1 8.1z"/>',
+    you: '<circle cx="12" cy="7.2" r="5.7"/><path d="M1.5 24c0-6 4.6-9.6 10.5-9.6S22.5 18 22.5 24z"/>',
+    play: '<path d="M3 1l20 11L3 23z"/>',
+    up: '<path d="M12 1 23 13h-6.5v10h-9V13H1z"/>',
+    at: '<path class="ring" d="M16 8v5.5a3 3 0 0 0 5.5 1.6A10 10 0 1 0 17.6 20M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/>'
+  };
+  const shape = name => {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "shape"); s.setAttribute("aria-hidden", "true"); s.innerHTML = SHAPES[name]; return s;
+  };
+  return { open, close, pin, shape };
 })();

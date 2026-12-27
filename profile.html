@@ -21,8 +21,29 @@ body{background:var(--y)}
 main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .me header{padding:0 0 14px;margin:0}
 .me section{margin-top:14px;padding:20px;background:var(--w);border-radius:8px}
-.me .card1{display:flex;align-items:center;gap:20px}
+/* The top is a black pass. Their picture is the label of a record as wide as the pass. */
+.me .pass{position:relative;isolation:isolate;background:var(--k);color:var(--w)}
+.pass::before{--at:84px;content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:repeating-radial-gradient(circle at var(--at) var(--at),transparent 0 11px,rgb(255 250 240/.15) 11px 12px);-webkit-mask:linear-gradient(90deg,#000,transparent 85%);mask:linear-gradient(90deg,#000,transparent 85%)}
+@media(max-width:480px){.pass::before{--at:68px}}
+.pass :focus-visible{outline-color:var(--y)}
+.pass button{border-color:var(--w);color:var(--w)}
+.pass .join :focus-visible{outline-color:var(--k)}
+@media(hover:hover){.pass button:hover:not(:disabled){border-color:var(--y);background:var(--y);color:var(--k)}}
+.pass .addapps{border-color:var(--y);background:var(--y);color:var(--k)}
+@media(hover:hover){.pass .addapps:hover:not(:disabled){border-color:var(--w);background:var(--w)}}
+.pass .apps a{border-color:var(--y);background:var(--y);color:var(--k)}
+.pass .apps .round{border-color:var(--w);color:var(--w)}
+@media(hover:hover){.pass .apps a:hover{border-color:var(--w);background:var(--w)}}
+.pass .signup{padding:14px;border-radius:8px;background:var(--w);color:var(--k)}
+.pass .hat{--cut:var(--y);background:var(--y);color:var(--k)}
+.pass .hat p{color:inherit}
+.pass .join .main{border-color:var(--k)}
+.pass .join .cardacts button{border-color:var(--k);color:var(--k)}
+.pass .sees{opacity:.8}
+.pass .sees b{border-color:currentColor}
+.me .card1{display:flex;align-items:center;gap:26px}
 .me .mug{width:128px;height:128px;font-size:58px}
+.pass .mug{background:var(--y);color:var(--k)}
 .me h1{font-size:clamp(32px,8vw,52px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1;overflow-wrap:anywhere}
 .me .card1 p{margin:6px 0 0;font-size:16px}
 .me .cardacts{margin-top:12px}
@@ -30,10 +51,11 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .avatar{position:relative;flex:none;border-radius:50%}
 .avatar.can{cursor:pointer}
 .avatar.can:focus-within{outline:3px solid var(--k);outline-offset:3px}
-.pen{position:absolute;right:0;bottom:0;display:none;place-items:center;width:38px;height:38px;border:3px solid var(--w);border-radius:50%;background:var(--k);color:var(--w)}
+.pen{position:absolute;right:0;bottom:0;display:none;place-items:center;width:38px;height:38px;border:3px solid var(--k);border-radius:50%;background:var(--w);color:var(--k)}
 .can .pen{display:grid}
 /* With a picture there, the pen offers a new one or taking it down. */
 .card1{position:relative}
+.pass .menu button{color:var(--k)}
 .menu{position:absolute;z-index:2;left:0;top:calc(100% + 8px);width:168px;padding:6px;border:1.5px solid var(--k);border-radius:8px;background:var(--w)}
 .menu button{display:block;width:100%;min-height:44px;border:0;background:none;text-align:left}
 @media(hover:hover){.menu button:hover{background:var(--y);color:var(--k)}}
@@ -79,7 +101,7 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
   <header><a class="logo" href="./"><img src="logo-black.svg" alt="Nxxtup" width="409.1" height="100"></a></header>
   <p id="wait" role="status">Loading</p>
   <div id="all" hidden>
-    <section>
+    <section class="pass">
       <div class="card1">
         <label class="avatar" id="photo"><span class="mug" id="pic"></span><span class="pen"><svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg></span><input id="file" type="file" accept="image/*"></label>
         <div class="menu" id="menu" hidden><button id="new" type="button">New picture</button><button id="off" type="button">Remove</button></div>
@@ -199,7 +221,7 @@ let joining;
 function drawJoin() {
   $("ask").hidden = me.signed;
   const name = me.name || get("name", "");
-  if (!me.signed && joining !== name) showJoin({ title: name ? "Add your email" : "Sign up", why: name ? "Then your votes count." : "", button: name ? "Add" : "Sign up", name, cross: false });
+  if (!me.signed && joining !== name) showJoin({ title: name ? "Add your email" : "Sign up", shape: name ? "mail" : "you", why: name ? "Then your votes count." : "", button: name ? "Add" : "Sign up", name, cross: false });
   joining = me.signed ? undefined : name;
 }
 $("edit").addEventListener("click", () => openPanel("name"));
@@ -251,7 +273,7 @@ async function drop(id) {
 }
 // Changing a name. What is typed stays put if the page refreshes behind it.
 function fillName() {
-  $("ptitle").textContent = "Edit name";
+  $("ptitle").textContent = "Edit name"; $("ptitle").append(sheet.shape("you"));
   if ($("newname")) return;
   const form = el("form", "", "rename"), label = el("label", "First name"), input = el("input"), save = el("button", "Save", "main"), wrong = el("p", "", "wrong");
   form.noValidate = true; save.type = "submit"; wrong.setAttribute("role", "alert");
@@ -276,7 +298,7 @@ function drawApps() {
   $("apps").replaceChildren(row || edit);
 }
 function fillSocials() {
-  $("ptitle").textContent = "Your socials";
+  $("ptitle").textContent = "Your socials"; $("ptitle").append(sheet.shape("at"));
   if ($("pbody").firstChild) return;
   const form = el("form", "", "join"), save = el("button", "Save", "main"), wrong = el("p", "", "wrong"), inputs = {};
   form.noValidate = true; save.type = "submit"; wrong.setAttribute("role", "alert");
