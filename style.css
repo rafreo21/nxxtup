@@ -360,17 +360,7 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 .social .fields{margin-top:14px}
 .social .wrong{margin:12px 0 0;font-weight:700}
 .social[aria-busy]{opacity:.6}
-.versus{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.side3{padding:14px;border:2px solid var(--k);border-radius:8px}
-.side3.leads{background:var(--y)}
-.side3 h3{margin:0}
-.side3 h3{font-size:18px;font-weight:850}
-.total{white-space:nowrap;font-size:clamp(21px,3vw,36px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1.1;margin:2px 0 10px}
-.side3 ol{list-style:none;margin:0;padding:0}
-.side3 li{position:relative;padding-right:28px!important;padding:7px 0;border-top:1px solid var(--k);line-height:1.3}
-.side3 b,.side3 li span{display:block}
-.side3 li span{font-size:14px}
-.side3 i{position:absolute;right:0;top:50%;transform:translateY(-50%);font-style:normal;font-weight:850;font-size:18px}
+.versus{display:grid;grid-template-columns:1fr 1fr}
 /* Who is in a crew: small pictures on top of each other. */
 .social .crowd{display:flex;gap:10px;max-width:100%;min-height:44px;margin:0 0 0 -8px;padding:4px 8px;border-color:transparent;font-size:15px;font-weight:400;text-align:left;white-space:normal;opacity:1}
 .crowd .ic{width:15px;height:15px;margin-left:-4px}
@@ -395,8 +385,6 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
   body[data-page=countdown] #social:not([hidden]){grid-template-columns:1fr 1fr}
   #called{grid-column:1/-1}
 }
-/* A running battle has two song lists of its own, so it takes the whole width and the crew goes under it. */
-#battle:has(.versus),#battle:has(.versus)+#crew{grid-column:1/-1}
 .leave{padding:6px 0;border:0;background:none!important;color:var(--k)!important;font-size:15px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 .stack{flex:none;display:flex}
 .stack:empty{display:none}
@@ -414,7 +402,6 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 }
 /* A friend's link: on a phone what they sent comes straight after the video, ahead of the chart. */
 @media(max-width:900px){#social{padding:20px 16px 0}body.invited[data-page=countdown] main{display:flex;flex-direction:column}body.invited .side{order:2}}
-@media(max-width:520px){.versus{gap:8px}.side3{padding:11px}}
 @media(hover:hover){.social button[aria-pressed=false]:hover:not(:disabled),.social button:not([aria-pressed]):hover:not(:disabled){background:var(--y);color:var(--k)}}
 /* ---- Privacy page: plain reading on cream */
 .paper{background:var(--w)}
@@ -428,8 +415,6 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 /* ---- Profiles */
 .mug{flex:none;display:grid;place-items:center;overflow:hidden;width:44px;height:44px;border-radius:50%;background:var(--k);color:var(--y);font-size:20px;font-weight:900;font-stretch:112%;line-height:1}
 .mug img{display:block;width:100%;height:100%;object-fit:cover}
-.side3 .top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.side3 h3{overflow-wrap:anywhere}
 .sender{display:flex;align-items:center;gap:14px;margin-top:12px}
 .sender .mug{width:72px;height:72px;font-size:32px}
 .liked{list-style:none;margin:8px -16px 0;padding:0}
@@ -446,7 +431,6 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 @media(hover:hover){#you:hover{background:var(--k);color:var(--w)}.liked :is(a,button):hover:not(:disabled){background:var(--k)!important;color:var(--w)!important}}
 .cardacts .more{align-self:center;padding:8px;color:inherit;font-size:15px}
 .social .report{min-height:40px;padding:6px 8px;border-color:transparent;background:none;font-size:14px;font-weight:400;text-decoration:underline}
-@media(max-width:350px){.total{font-size:18px}}
 /* Opened from a phone's home screen there are no browser bars, so keep clear of the notch and the home bar. */
 #gate,body.open #app,.paper,body:has(>.me){padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body.open #app{padding-bottom:0}
@@ -607,8 +591,65 @@ section.called:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:
 .peek .ic{width:15px;height:15px;margin-left:-6px}
 .folk .peek{min-height:64px;margin:-8px -10px;padding:8px 10px;width:calc(100% + 20px);border-radius:8px}
 .folk .peek b{flex:1}.folk .peek .ic{width:18px;height:18px}
-.side3 .peek{gap:10px;min-height:44px;font-size:inherit;font-weight:inherit}
-.side3 .peek b{font-weight:inherit}
-@media(hover:hover){.side3 .peek:hover:not(:disabled){background:none!important;text-decoration:underline;text-underline-offset:3px}.folk .peek:hover:not(:disabled){background:rgb(21 18 12/.08);color:inherit}.goback:hover{background:rgb(21 18 12/.1)!important}}
+@media(hover:hover){.folk .peek:hover:not(:disabled){background:rgb(21 18 12/.08);color:inherit}.goback:hover{background:rgb(21 18 12/.1)!important}}
 #panel.short .ptop:has(.goback){padding-top:calc(62px + env(safe-area-inset-top))}
 #panel.short .liked li+li::before{margin:0 10px}
+/* ---- Battle and crew: one bold row each, black for the battle and cream for the crew. A tap opens the sheet. */
+.social.celled{padding:0;background:none}
+.celled>.small{margin:0;padding:10px 4px 0;font-size:14px}
+.cell{display:flex;align-items:center;justify-content:flex-start;gap:14px;width:100%;min-height:84px;padding:12px 14px;border:2px solid var(--k);border-radius:12px;background:var(--w);color:var(--k);font:inherit;text-align:left;text-decoration:none;white-space:normal;line-height:1.25;transition:background .15s,color .15s}
+.cell .stack{width:78px}
+.cell .stack .mug{display:grid;width:42px;height:42px;font-size:19px;font-style:normal;border-color:var(--w);transition:border-color .15s}
+.cell .stack .mug+.mug{margin-left:-10px;background:var(--y);color:var(--k)}
+.cell .says2{flex:1;min-width:0;overflow-wrap:anywhere}
+.cell .says2>*{display:block}
+.cell b{font-size:18px;font-weight:850;font-stretch:108%;letter-spacing:-.02em;line-height:1.1}
+.cell .says2>span{margin-top:4px;font-size:14px;font-weight:400}
+.cell strong{flex:none;font-size:34px;font-weight:900;font-stretch:112%;letter-spacing:-.05em;line-height:1;white-space:nowrap}
+.cell>.ic{flex:none;width:18px;height:18px;margin-left:-4px}
+#battle .cell{background:var(--k);color:var(--w)}
+#battle .cell :is(.mug:first-child){background:var(--w);color:var(--k)}
+#battle .cell .stack .mug{border-color:var(--k)}
+#battle .cell strong{color:var(--y)}
+@media(max-width:340px){.cell>.ic{display:none}.board .mug{width:62px!important;height:62px!important}}
+@media(max-width:400px){.cell{gap:11px;padding:12px}.cell .stack{width:66px}.cell .stack .mug{width:36px;height:36px}.cell b{font-size:17px}.cell strong{font-size:26px}}
+@media(hover:hover){
+  #battle .cell:hover:not(:disabled){background:var(--w);color:var(--k)}
+  #battle .cell:hover strong{color:inherit}
+  #battle .cell:hover .mug:first-child{background:var(--k);color:var(--y)}
+  #battle .cell:hover .stack .mug{border-color:var(--w)}
+  #crew .cell:hover:not(:disabled){background:var(--k);color:var(--w)}
+  #crew .cell:hover .mug:first-child{background:var(--w);color:var(--k)}
+  #crew .cell:hover .stack .mug{border-color:var(--k)}
+}
+/* The sheet: a scoreboard for the battle, the week's votes for the crew */
+#panel.big .ptop{padding-top:calc(30px + env(safe-area-inset-top))}
+#panel.big .whose{gap:16px;min-width:0}
+#panel.big .whose>div:not(.score,.board){min-width:0;padding-right:50px;overflow-wrap:anywhere}
+#panel.big .score{flex:none;width:104px;height:96px;background:var(--k);color:var(--y)}
+#panel.big[data-of=battle] .whose{display:block}
+.board{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:8px;margin:20px 0 0}
+.board .peek{align-items:center;flex-direction:column;justify-content:center;gap:8px;min-width:0;text-align:center;font-size:16px}
+.board .peek b{font-weight:800}
+.board .mug{width:76px;height:76px;font-size:36px}
+.board .peek .ic{display:none}
+.board button.peek b{text-decoration:underline;text-underline-offset:3px}
+.board strong{align-self:start;display:grid;place-items:center;height:76px;font-size:clamp(38px,13vw,54px);font-weight:900;font-stretch:112%;letter-spacing:-.06em;line-height:1;white-space:nowrap}
+.versus .picks3+.picks3{padding-left:14px;border-left:2px solid var(--k)}
+.versus .picks3:first-child{padding-right:14px}
+.picks3{list-style:none;margin:0;padding:0;min-width:0}
+.picks3 li{display:flex;align-items:center;gap:11px;min-height:58px;padding:7px 0;line-height:1.2}
+.picks3 li>span{min-width:0;overflow-wrap:anywhere}
+.picks3 b,.picks3 span span{display:block}
+.picks3 b{font-size:16px;font-weight:800}
+.picks3 span span{margin-top:2px;font-size:14px}
+.picks3 i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--y);font-style:normal;font-size:17px;font-weight:900;font-stretch:108%;letter-spacing:-.03em}
+.picks3 i.none{background:rgb(21 18 12/.1)}
+#panel.big .kinds{margin:0 0 12px}
+#panel.big .folk{margin:0}
+#panel.big .pfoot .cardacts{justify-content:flex-start;flex-wrap:wrap;margin:0}
+#panel.big .pbody>.small{margin:0 0 10px;font-size:13px}
+@media(max-width:380px){.picks3 li{gap:8px}.picks3 i{width:32px;height:32px;font-size:15px}.picks3 b{font-size:15px}.versus .picks3+.picks3{padding-left:10px}.versus .picks3:first-child{padding-right:10px}}
+@media(forced-colors:active){.picks3 i{border:1px solid}}
+#social{align-content:start}
+.celled{display:grid;grid-template-rows:1fr auto}

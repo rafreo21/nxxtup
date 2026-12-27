@@ -120,3 +120,23 @@ function calledList(all) {
   }));
   return list;
 }
+
+// ---- A fan's battle and crew in one line each, the same on the Top 10 and the profile
+const teamLine = {
+  battle(b) {
+    if (!b) return ["Beat a friend", "Pick 3 songs each"];
+    if (!b.friend) return ["Waiting for a friend", "Send them your link"];
+    const who = b.friend.name || "Your friend", sum = songs => songs.reduce((n, s) => n + s.points, 0), you = sum(b.songs), them = sum(b.friend.songs), over = b.state === "over";
+    if (b.state === "soon") return [`You and ${who}`, "Battle starts Monday"];
+    return [you === them ? (over ? "It's a draw" : `Level with ${who}`) : you > them ? (over ? `You beat ${who}` : `Ahead of ${who}`) : over ? `${who} won` : `${who} is ahead`, over ? "Battle finished" : "Battle ends Sunday"];
+  },
+  crew: c => c ? [c.name, `Crew backing ${c.artist}`] : ["Start a crew", "Back an artist together"]
+};
+function teamFaces(people) {
+  const all = Object.assign(document.createElement("span"), { className: "stack" }); all.setAttribute("aria-hidden", "true");
+  all.append(...people.map(x => {
+    const d = Object.assign(document.createElement("i"), { className: "mug", textContent: x.photo ? "" : [...(x.name || "?")][0].toUpperCase() });
+    if (x.photo) d.append(Object.assign(new Image(), { src: x.photo, alt: "" })); return d;
+  }));
+  return all;
+}

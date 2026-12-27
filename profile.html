@@ -84,11 +84,8 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 @media(hover:hover){.avatar.can:hover .pen{background:var(--y);color:var(--k)}}
 .me input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .me .small{margin:14px 0 0;font-size:14px}
-.play2 a{min-height:64px}
-.play2 .stack{font-style:normal}
-.play2 .stack{width:64px}
-.liked.play2 .mug{display:grid;width:34px;height:34px;font-size:14px;font-weight:900}
-.liked.play2 .ic{fill:none}
+#team{display:grid;gap:14px;margin-top:14px}
+#team[hidden]{display:none}
 .sees{list-style:none;display:grid;gap:6px;margin:16px 0 0;padding:0;font-size:14px}
 .sees li{display:flex;align-items:center;gap:7px}
 .sees .ic{flex:none;width:17px;height:17px}
@@ -138,7 +135,7 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
         <li><b aria-hidden="true">13+</b><span class="unseen">For 13 and over</span></li>
       </ul>
     </section>
-    <section id="team" hidden><h2>Battle and crew</h2><ol class="liked play2" id="play2"></ol></section>
+    <div id="team" hidden><div id="battle"></div><div id="crew"></div></div>
     <section><h2>Songs you like</h2><p id="none" class="small">Vote for a song and it shows here.</p><ol class="liked" id="liked"></ol><div class="cardacts"><button id="more" type="button">Show all</button></div></section>
     <section class="called" id="called" hidden></section>
     <section>
@@ -288,27 +285,17 @@ function drawApps() {
   const row = SOCIALS.links(me.socials, "You");
   $("apps").hidden = !row; $("apps").replaceChildren(...(row ? [row] : []));
 }
-// ---- Their battle and crew in one line each. A tap opens the whole thing on the Top 10 page.
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-function battleLine(b) {
-  if (!b) return ["Beat a friend", "Pick 3 songs each"];
-  if (!b.friend) return ["Waiting for a friend", "Send them your link"];
-  const who = b.friend.name || "Your friend", sum = songs => songs.reduce((n, s) => n + s.points, 0), you = sum(b.songs), them = sum(b.friend.songs), over = b.state === "over";
-  if (b.state === "soon") return [`You and ${who}`, "Starts Monday"];
-  return [you === them ? (over ? `You drew with ${who}` : `You and ${who} are level`) : you > them ? (over ? `You beat ${who}` : `You're ahead of ${who}`) : over ? `${who} won` : `${who} is ahead`, you === them ? `${plural(you, "point")} each` : `You ${you}, ${who} ${them}`];
-}
-function teamRow(to, people, [title, text]) {
-  const li = el("li"), a = el("a"), words = el("span"), faces = el("i", "", "stack");
-  a.href = "./?see=" + to; faces.setAttribute("aria-hidden", "true");
-  faces.append(...people.map(x => { const m = el("b", x.photo ? "" : [...(x.name || "?")][0].toUpperCase(), "mug"); if (x.photo) m.append(Object.assign(new Image(), { src: x.photo, alt: "" })); return m; }));
-  words.append(el("b", title), el("span", text)); a.append(faces, words);
-  a.insertAdjacentHTML("beforeend", '<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'); li.append(a); return li;
+// ---- Their battle and crew in one row each. A tap opens the whole thing on the Top 10 page.
+function teamRow(to, people, [title, text], score) {
+  const a = el("a", "", "cell"), words = el("span", "", "says2"); a.href = "./?see=" + to;
+  words.append(el("b", title), el("span", text)); a.append(teamFaces(people), words); if (score !== undefined) a.append(el("strong", score));
+  a.insertAdjacentHTML("beforeend", '<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>');
+  $(to).replaceChildren(a);
 }
 function drawTeam() {
-  const b = me.battles[0], c = me.crew; $("team").hidden = !me.signed;
-  $("play2").replaceChildren(
-    teamRow("battle", [me, b?.friend || { name: b ? "?" : "+" }], battleLine(b)),
-    teamRow("crew", c ? c.people.slice(0, 2) : [me, { name: "+" }], c ? [c.name, `${plural(c.votes, "vote")} for ${c.artist} this week`] : ["Start a crew", "Back an artist together"]));
+  const b = me.battles[0], f = b?.friend, c = me.crew, sum = songs => songs.reduce((n, s) => n + s.points, 0); $("team").hidden = !me.signed;
+  teamRow("battle", [me, f || { name: b ? "?" : "+" }], teamLine.battle(b), f && b.state !== "soon" ? `${sum(b.songs)}:${sum(f.songs)}` : undefined);
+  teamRow("crew", c ? c.people.slice(0, 2) : [me, { name: "+" }], teamLine.crew(c), c ? new Intl.NumberFormat("en-GB", { notation: "compact" }).format(c.votes) : undefined);
 }
 // ---- The edit sheet: picture, name, socials and email choices in one place, with one Save. The picture saves
 // as soon as it is chosen. Drawn once, so what is typed stays put when the page refreshes behind it.

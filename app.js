@@ -39,6 +39,7 @@ const fillSpotlight = () => {
 fillSpotlight();
 const SHOWS = { channel: null, three, countdown, spotlight };
 const keyOf = s => Object.keys(SHOWS).find(k => SHOWS[k] === s);
+const direct = ["battle", "crew"].includes(params.get("see"));
 let show = null, resume = current, page = "home";
 // Up next is the real queue: whatever is at the top plays next, always.
 // Songs this fan has not played yet come first, on any of their devices. Once all of them have been
@@ -122,9 +123,8 @@ function draw() {
   $("show").textContent = tag || ""; $("show").hidden = !tag;
   $("open").disabled = !ready;
   // Someone with a shared link goes straight to that video. Everyone else picks a show.
-  const see = { battle: "See battles", crew: "See crews" }[params.get("see")]; // from the profile page
   const invite = params.has("battle") ? "Take the battle" : params.has("crew") ? "See the crew" : "";
-  $("openLabel").textContent = !ready ? "Loading" : invite || see || (shared ? `Play ${shared.title}` : "Switch on");
+  $("openLabel").textContent = !ready ? "Loading" : invite || (shared ? `Play ${shared.title}` : "Switch on");
   $("first").textContent = invite ? "A friend invited you" : shared ? shared.artist : "";
   document.title = started && page !== "home" ? `${current.title} by ${current.artist} | Nxxtup` : "Nxxtup: nonstop Afrobeats videos";
   $("main").disabled = !ready;
@@ -512,7 +512,7 @@ function sync() {
 }
 // Nothing has played here yet, so begin with what the other device was on, or a song that is new to them.
 function settle() {
-  if (shared) return draw();
+  if (shared || direct) return draw();
   const p = placeIn("channel");
   current = p ? byId(p.id) : heard.has(current) ? ALL.find(v => playable(v) && !heard.has(v)) || upNext()[0] || current : current;
   resume = current; order = around(current); queue = [];
@@ -907,7 +907,7 @@ function start() {
   countVisit();
   if (still || document.body.classList.contains("open")) openChannel();
   else { document.body.classList.add("warming"); setTimeout(openChannel, 260); }
-  if (params.has("battle") || params.has("crew") || ["battle", "crew"].includes(params.get("see"))) return openShow("countdown");
+  if (params.has("battle") || params.has("crew")) return openShow("countdown");
   if (!shared) return;
   // A friend's vote opens on the chart, where you can vote too. Any other shared link just plays.
   const voted = params.has("vote");
@@ -929,7 +929,7 @@ function countVisit() {
 // The home screen app and an open tab wake up where they were, without loading again. A new day is a new visit.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && counted) countVisit(); });
 $("open").addEventListener("click", start);
-$("main").addEventListener("click", () => next("tap"));
+$("main").addEventListener("click", () => started || page === "home" ? next("tap") : openShow(page));
 $("share").addEventListener("click", () => shareIt($("share"), `${current.title} by ${current.artist}`, songUrl(current)));
 
 // ---- Phone check: hidden unless the address ends in ?check
@@ -960,6 +960,12 @@ $("back").addEventListener("click", () => history.back());
 document.querySelector(".logo").addEventListener("click", e => { e.preventDefault(); if (page !== "home") history.back(); });
 addEventListener("popstate", e => e.state?.page && e.state.page !== "home" ? openShow(e.state.page, null) : goHome());
 history.replaceState({ page: "home" }, "", location.pathname + location.search);
+// From the battle or crew on the profile page: straight to the Top 10, with no start screen. Nothing plays until
+// they press Play, because they came to look. social.js opens the sheet.
+if (direct) {
+  openChannel(); countVisit(); setPage("countdown", "push"); rankSongs();
+  show = countdown; current = countdown.items.find(playable) || current;
+}
 
 drawPicks(); drawShows(); draw(); loadVotes(); sync(); callSpotlight().catch(() => {});
 const api = document.createElement("script");
