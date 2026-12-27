@@ -343,17 +343,17 @@ function page(data) {
       const col = later ? el("div", null, [], "later") : tap(null, () => { at = x; drawWeek(); });
       col.append(pile, el("span", d, [el("br", null), m], "when"));
       if (!later) {
-        col.setAttribute("aria-label", `Week of ${day(x)}: ${count(g.fans, "fan")}, ${g.new} new, ${old} came back`); col.dataset.hold = x;
+        col.setAttribute("aria-label", `Week of ${day(x)}: ${count(g.fans, "visitor")}, ${g.new} new, ${old} came back`); col.dataset.hold = x;
         if (x === at) col.setAttribute("aria-current", "true");
-        const show = () => { tip.replaceChildren(el("b", count(g.fans, "fan")), el("br", null), `${g.new} new, ${old} came back`); tip.hidden = false; tip.style.left = Math.min(cols.clientWidth - tip.offsetWidth / 2, Math.max(tip.offsetWidth / 2, col.offsetLeft + col.offsetWidth / 2)) + "px"; };
+        const show = () => { tip.replaceChildren(el("b", count(g.fans, "visitor")), el("br", null), `${g.new} new, ${old} came back`); tip.hidden = false; tip.style.left = Math.min(cols.clientWidth - tip.offsetWidth / 2, Math.max(tip.offsetWidth / 2, col.offsetLeft + col.offsetWidth / 2)) + "px"; };
         col.addEventListener("pointerenter", e => e.pointerType === "mouse" && show()); col.addEventListener("pointerleave", () => { tip.hidden = true; });
       }
       cols.append(col);
     }
     cols.append(tip);
-    const rate = was.fans ? `${Math.min(100, Math.round(w.back / was.fans * 100))}% of the fans from the week before came back${live ? " so far" : ""}.` : at === first ? "The first week." : "";
-    const hero = el("section", null, [el("div", null, [el("h2", w.fans === 1 ? "Fan" : "Fans"), el("strong", String(w.fans), [], w.fans > 999 ? "big long" : "big"),
-      el("div", null, [el("span", `${w.new} new`), el("span", `${back} came back`, [], "old")], "key"), ...(rate ? [el("p", rate, [], "rate")] : [])]), cols], "tile hero");
+    const rate = was.fans ? `${Math.min(100, Math.round(w.back / was.fans * 100))}% of the visitors from the week before came back${live ? " so far" : ""}.` : at === first ? "The first week." : "";
+    const hero = el("section", null, [el("div", null, [el("h2", w.fans === 1 ? "Visitor" : "Visitors"), el("strong", String(w.fans), [], w.fans > 999 ? "big long" : "big"),
+      el("div", null, [el("span", `${w.new} new`), el("span", `${back} came back`, [], "old")], "key"), ...(rate ? [el("p", rate, [], "rate")] : []), el("p", "Counted by browser, so one person on a phone and a laptop is two visitors.", [], "rate")]), cols], "tile hero");
 
     const change = k => at === first ? "" : w[k] === was[k] ? "Same as before" : `${Math.abs(w[k] - was[k])} ${w[k] > was[k] ? "more" : "fewer"} than before`;
     const tile = (title, k) => el("section", null, [el("h2", title), el("strong", String(w[k]), [], w[k] > 999 ? "big long" : "big"), ...(change(k) ? [el("p", change(k))] : [])], "tile");
@@ -372,9 +372,8 @@ function page(data) {
     if (hold) (weekly.querySelector(`[data-hold="${hold}"]:not(:disabled)`) || weekly.querySelector(`[data-hold="${at}"]`))?.focus({ preventScroll: true });
   }
   const asTable = () => el("details", null, [el("summary", "See every week as a table"), el("div", null, [el("table", null, [
-    el("thead", null, [el("tr", null, ["Week of", "Fans", "New", "Came back", "Votes", "Watched", "Sign-ups"].map(t => el("th", t)))]),
-    el("tbody", null, (weeks.some(x => x.week === now) ? weeks : [get(now), ...weeks]).map(w => el("tr", null, [day(w.week), w.fans, w.new, w.fans - w.new, w.votes, w.plays, w.joined].map(t => el("td", String(t))))))])]),
-    none("A fan here is one browser, so someone using two counts twice.")], "asTable");
+    el("thead", null, [el("tr", null, ["Week of", "Visitors", "New", "Came back", "Votes", "Watched", "Sign-ups"].map(t => el("th", t)))]),
+    el("tbody", null, (weeks.some(x => x.week === now) ? weeks : [get(now), ...weeks]).map(w => el("tr", null, [day(w.week), w.fans, w.new, w.fans - w.new, w.votes, w.plays, w.joined].map(t => el("td", String(t))))))])])], "asTable");
   drawWeek();
 
   // ---- The tabs. It opens on the one that was open last.
