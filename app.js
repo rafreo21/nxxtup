@@ -415,8 +415,8 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady() {
         ready = true; if (quiet) player.mute(); draw();
-        // Coming back from your own page, the TV is already on.
-        try { if (sessionStorage.getItem("nxtup.on") && !location.search) openChannel(); sessionStorage.removeItem("nxtup.on"); } catch {}
+        // Coming back from your own page, or renewed on a new day, the TV is already on.
+        try { if (sessionStorage.getItem("nxtup.on") && !location.search) { openChannel(); countVisit(); } sessionStorage.removeItem("nxtup.on"); } catch {}
       },
       onStateChange({ data }) {
         watching(data === YT.PlayerState.PLAYING && page !== "home");
@@ -800,11 +800,11 @@ $("join").addEventListener("submit", async e => {
   };
   if (go.disabled || say(!name ? ["joinName", "Add your first name."]
     : !email.value.trim() || !email.checkValidity() ? ["joinEmail", "Check your email address. It should look like name@example.com."] : null)) return;
-  const mine = { name, email: email.value.trim(), yes: $("joinYes").checked, offers: $("joinOffers").checked };
+  const mine = { name, email: email.value.trim(), yes: $("joinYes").checked, offers: $("joinOffers").checked, city: $("joinCity").value.trim() };
   go.disabled = true;
   try {
     const res = await sendFan(mine), answer = await res.json().catch(() => ({}));
-    if (!res.ok) return say([{ name: "joinName", email: "joinEmail" }[answer.field], answer.error || "That did not go through. Try again."]);
+    if (!res.ok) return say([{ name: "joinName", email: "joinEmail", city: "joinCity" }[answer.field], answer.error || "That did not go through. Try again."]);
     if (answer.code) proveIt(mine); else signedNow(mine, answer);
   } catch { say([null, "That did not go through. Try again."]); } finally { go.disabled = false; }
 });
@@ -812,7 +812,7 @@ $("join").addEventListener("submit", async e => {
 function signedNow({ name, yes, offers }, { pick }) {
   store.set("fan", true); changes++; // an answer from before this is out of date
   if (pick) store.set("spotpick", pick);
-  $("join").reset(); proving = null;
+  $("join").reset(); $("joinWhere").hidden = true; proving = null;
   // The same name is used on their page and in battles, so they never type it twice.
   if (!store.get("name", "")) {
     const first = name.slice(0, 20).trim(); store.set("name", first);
@@ -826,6 +826,9 @@ function signedNow({ name, yes, offers }, { pick }) {
   if (!voting) loadVotes();
   if (!picking) callSpotlight().catch(() => {});
 }
+// The city only helps to pick gigs, so it is only asked for with that tick.
+$("joinOffers").addEventListener("change", e => { $("joinWhere").hidden = !e.target.checked; });
+$("cities").append(...window.CITIES.map(value => Object.assign(document.createElement("option"), { value })));
 // Second step, once email codes are on: the code proves the address is theirs.
 function proveIt(mine) {
   proving = mine; $("join").hidden = true; $("prove").hidden = false;
@@ -876,12 +879,7 @@ $("drop").addEventListener("click", () => vote("drop"));
 function start() {
   // Like an old TV: a bright line across the black, then the picture opens out from it.
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // Adds one to the day's total. It sends nothing about the fan, and does nothing if they said no.
-  if (!quiet && !params.has("check") && !navigator.webdriver) fetch("api/visit", { method: "POST" }).then(r => r.json()).then(r => {
-    // This browser said no, so its profile does too. The admin's own browser is the exception.
-    if (r.counting === false && (store.get("fan", false) || store.get("name", "")) && !store.get("admin", false))
-      return fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: false, voter }) });
-  }).catch(() => {});
+  countVisit();
   if (still || document.body.classList.contains("open")) openChannel();
   else { document.body.classList.add("warming"); setTimeout(openChannel, 260); }
   if (params.has("battle") || params.has("crew")) return openShow("countdown");
@@ -891,6 +889,20 @@ function start() {
   openShow(voted && TEN.includes(shared) ? "countdown" : "channel", "push", shared);
   if (voted) $("said").textContent = "Your friend voted for this one.";
 }
+// Adds one to the day's total. It sends nothing about the fan, and does nothing if they said no.
+let counted = "";
+function countVisit() {
+  const today = new Date().toDateString();
+  if (quiet || params.has("check") || navigator.webdriver || counted === today) return;
+  counted = today;
+  fetch("api/visit", { method: "POST" }).then(r => r.json()).then(r => {
+    // This browser said no, so its profile does too. The admin's own browser is the exception.
+    if (r.counting === false && (store.get("fan", false) || store.get("name", "")) && !store.get("admin", false))
+      return fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: false, voter }) });
+  }).catch(() => { counted = ""; });
+}
+// The home screen app and an open tab wake up where they were, without loading again. A new day is a new visit.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && counted) countVisit(); });
 $("open").addEventListener("click", start);
 $("main").addEventListener("click", () => next("tap"));
 $("share").addEventListener("click", () => shareIt($("share"), `${current.title} by ${current.artist}`, songUrl(current)));

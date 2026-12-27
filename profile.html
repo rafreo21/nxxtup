@@ -58,6 +58,8 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .code:empty,.me .cardacts:not(:has(>:not([hidden]))){display:none}
 .me[aria-busy=true]{opacity:.6}
 /* A quiet link, and the panel it opens: up from the bottom on a phone, in from the right on a computer. */
+#where{display:block;margin:0 0 12px;font-size:14px}#where[hidden]{display:none}#where .small{margin:0}
+#where input{display:block;width:100%;max-width:360px;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px;font-weight:400}
 .devs{margin:12px 0 -8px}
 .devs button{min-height:36px;padding:0;border:0;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 @media(hover:hover){.devs button:hover{background:none!important;text-decoration-thickness:2px}}
@@ -101,6 +103,7 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
       <h2 id="emails" style="margin-bottom:14px">Emails</h2>
       <label class="tick"><input id="yes" type="checkbox"><span>My song moves, the Top 10 is out or a friend beats me</span></label>
       <label class="tick"><input id="offers" type="checkbox"><span>I'm 18 or over. Gigs and offers from artists I vote for</span></label>
+      <label id="where" hidden><span class="small">Your city, if you like</span><input id="city" autocomplete="address-level2" list="cities" maxlength="40" enterkeyhint="done"><datalist id="cities"></datalist></label>
       <p id="mailed" class="small" role="status">Two a week at most.</p>
     </section>
     <section>
@@ -121,6 +124,7 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
   <div class="pbody" id="pbody"></div>
 </dialog>
 <script src="videos.js"></script>
+<script src="cities.js"></script>
 <script src="sheet.js"></script>
 <script src="send.js"></script>
 <script>
@@ -298,7 +302,7 @@ addEventListener("storage", e => { if (["nxtup.voted", "nxtup.voter", "nxtup.nam
 addEventListener("pageshow", e => { if (e.persisted) freshen(); });
 document.addEventListener("visibilitychange", freshen);
 // ---- Emails: two choices, saved as soon as they are tapped
-const choose = async emails => { const res = await fetch("api/fans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, emails }) }); if (!res.ok) throw 0; const now = await res.json(); $("mail").hidden = !!now.none; $("yes").checked = now.yes; $("offers").checked = now.offers; };
+const choose = async emails => { const res = await fetch("api/fans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, emails }) }); const now = await res.json().catch(() => ({})); if (!res.ok) throw new Error(now.field ? now.error : ""); $("mail").hidden = !!now.none; $("yes").checked = now.yes; $("offers").checked = now.offers; $("where").hidden = !now.offers; if ($("city") !== document.activeElement || emails.city !== undefined) $("city").value = now.city || ""; };
 const emailing = () => get("fan", false) ? choose(true).then(() => { if (location.hash === "#emails") $("mail").scrollIntoView(); }, () => {}) : 0;
 for (const k of ["yes", "offers"]) $(k).addEventListener("change", async e => {
   const on = e.target.checked; $("yes").disabled = $("offers").disabled = true;
@@ -306,6 +310,11 @@ for (const k of ["yes", "offers"]) $(k).addEventListener("change", async e => {
   catch { e.target.checked = !on; $("mailed").textContent = "That did not save. Try again."; }
   $("yes").disabled = $("offers").disabled = false; e.target.focus();
 });
+$("cities").append(...window.CITIES.map(value => Object.assign(document.createElement("option"), { value })));
+$("city").addEventListener("change", async e => {
+  try { await choose({ city: e.target.value }); $("mailed").textContent = "Saved."; } catch (x) { $("mailed").textContent = x.message || "That did not save. Try again."; }
+});
+$("city").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 call("me").then(() => { draw(); emailing(); if (location.hash === "#code") $("have").click(); }, e => { $("wait").textContent = e.message; });
 </script>
 </body>

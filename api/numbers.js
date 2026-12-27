@@ -1,10 +1,11 @@
-// The admin page: visits week by week, the most watched and most voted songs, who voted, and every fan who
+// The admin page: visitors by day, week and month, the most watched and most voted songs, who voted, and every fan who
 // gave a name. It needs two things. The private link holds a long random key, and only its fingerprint is
 // here. And a password, chosen the first time the page opens and kept only as a slow, salted scramble.
 // To change the key, make a new long random one and put its sha256 here.
 const { createHash, randomBytes, scrypt, timingSafeEqual } = require("crypto");
 const { db, ready, scramble } = require("./_db.js");
-const { weekStart, name } = require("./_week.js");
+const { weekStart, ukDay, name } = require("./_week.js");
+const { shown, LEAST } = require("./_crowd.js");
 const tooMany = require("./_limit.js");
 const KEY = "049d9df1c6639ef5faad21ad7c7cb5944a4288f8a2a91a00b177b06ea812d50d";
 // The privacy page has said since then that we see how active a fan is, so nothing older is shown.
@@ -20,22 +21,26 @@ async function letIn(res) {
 }
 
 async function everything() {
-  // Everything counted, week by week, newest first. `days` are the visits from Monday to Sunday.
-  const { rows: weeks } = await db().query(`with v as (
-      select date_trunc('week', day)::date as week, sum(fans)::int as fans, sum(new)::int as new, sum(back)::int as back,
-        array(select coalesce(sum(o.visits) filter (where o.day = d), 0)::int from generate_series(date_trunc('week', min(v.day)), date_trunc('week', min(v.day)) + interval '6 days', interval '1 day') d
-          left join nxtup.visits o on o.day = d group by d order by d) as days
-      from nxtup.visits v group by 1
-    ), t as (select week, count(*)::int as votes from nxtup.counted group by 1),
-    p as (select date_trunc('week', day)::date as week, sum(times)::int as plays from nxtup.watches group by 1),
-    j as (select date_trunc('week', at at time zone 'Europe/London')::date as week, count(*)::int as joined from (select min(agreed_at) as at from nxtup.fans group by nxtup.inbox(email)) f group by 1),
-    voted as (select distinct on (week) week, song, count(*)::int as n from nxtup.counted group by 1, 2 order by 1, 3 desc, min(created_at)),
-    watched as (select distinct on (1) date_trunc('week', day)::date as week, song, sum(times)::int as n from nxtup.watches group by 1, 2 order by 1, 3 desc, 2)
-    select to_char(week, 'YYYY-MM-DD') as week, coalesce(fans, 0) as fans, coalesce(new, 0) as new, coalesce(back, 0) as back, coalesce(days, '{0,0,0,0,0,0,0}') as days,
-      coalesce(votes, 0) as votes, coalesce(plays, 0) as plays, coalesce(joined, 0) as joined,
-      case when voted.n > 0 then array[voted.song, voted.n::text] end as voted, case when watched.n > 0 then array[watched.song, watched.n::text] end as watched
-    from v full join t using (week) full join p using (week) full join j using (week) left join voted using (week) left join watched using (week)
-    order by week desc limit 52`);
+  // Everything counted, by day, week and month, newest first.
+  const periods = {};
+  for (const [unit, most, uniques, back, split] of [["day", 92, "visits", "null::int", "day_n"], ["week", 52, "fans", "sum(back)::int", "week_n"], ["month", 24, "months", "sum(month_back)::int", "month_n"]]) {
+    const at = x => `date_trunc('${unit}', ${x})::date`, uk = x => at(`${x} at time zone 'Europe/London'`), cast = unit === "week" ? "week" : uk("created_at");
+    const { rows } = await db().query(`with v as (select ${at("day")} as at, sum(${uniques})::int as visitors, sum(new)::int as new, ${back} as back from nxtup.visits group by 1),
+      t as (select ${cast} as at, count(*)::int as votes from nxtup.counted group by 1),
+      p as (select ${at("day")} as at, sum(times)::int as plays from nxtup.watches group by 1),
+      j as (select ${uk("joined")} as at, count(*)::int as joined from (select min(agreed_at) as joined from nxtup.fans group by nxtup.inbox(email)) f group by 1),
+      voted as (select distinct on (1) ${cast} as at, song, count(*)::int as n from nxtup.counted group by 1, 2 order by 1, 3 desc, min(created_at)),
+      watched as (select distinct on (1) ${at("day")} as at, song, sum(times)::int as n from nxtup.watches group by 1, 2 order by 1, 3 desc, 2)
+      select to_char(at, 'YYYY-MM-DD') as at, coalesce(visitors, 0) as visitors, coalesce(new, 0) as new, back,
+        coalesce(votes, 0) as votes, coalesce(plays, 0) as plays, coalesce(joined, 0) as joined,
+        case when voted.n > 0 then array[voted.song, voted.n::text] end as voted, case when watched.n > 0 then array[watched.song, watched.n::text] end as watched
+      from v full join t using (at) full join p using (at) full join j using (at) left join voted using (at) left join watched using (at)
+      order by at desc limit ${most}`);
+    const { rows: crowd } = await db().query(`select to_char(${at("day")}, 'YYYY-MM-DD') as at, kind, name, sum(${split})::int as n from nxtup.crowd group by 1, 2, 3 having sum(${split}) > 0`);
+    for (const r of rows) for (const kind of ["device", "place"]) r[kind] = shown(crowd.filter(c => c.at === r.at && c.kind === kind));
+    periods[unit] = rows;
+  }
+  const { rows: visits } = await db().query("select to_char(day, 'YYYY-MM-DD') as day, visits from nxtup.visits order by day desc limit 800");
   const now = name(weekStart());
   const top = async sql => {
     const { rows } = await db().query(sql, [now]);
@@ -45,14 +50,14 @@ async function everything() {
   const voted = await top("select song, count(*) filter (where week = $1)::int as week, count(*)::int as ever from nxtup.counted group by song order by song");
   // Everyone who gave a name, for the emails or for a battle or crew. Activity is a day and a number, never which songs.
   const { rows: fans } = await db().query(`with who as ( -- one line for each inbox, whatever number of browsers it is on
-      select coalesce(s.inbox, voter) as person, voter, coalesce(p.name, f.name) as name, s.email, coalesce(f.agreed_at, p.updated_at) as joined, f.emails_at is not null as emails, f.offers_at is not null as offers
+      select coalesce(s.inbox, voter) as person, voter, coalesce(p.name, f.name) as name, s.email, coalesce(f.agreed_at, p.updated_at) as joined, f.emails_at is not null as emails, f.offers_at is not null as offers, case when f.offers_at is not null then f.city end as city
       from nxtup.signed s join nxtup.fans f using (voter, email) full join nxtup.profiles p using (voter)
     ), active as (
       select voter, seen_at as at, null as song from nxtup.devices where seen_at >= $1 union all
       select voter, at, null from nxtup.places where at >= $1 union all
       select voter, at, song from nxtup.seen where at >= $1
     )
-    select array_agg(distinct w.voter) as voters, (array_agg(w.name order by w.joined desc))[1] as name, max(w.email) as email, min(w.joined) as joined, bool_or(w.emails) as emails, bool_or(w.offers) as offers,
+    select array_agg(distinct w.voter) as voters, (array_agg(w.name order by w.joined desc))[1] as name, max(w.email) as email, min(w.joined) as joined, bool_or(w.emails) as emails, bool_or(w.offers) as offers, (array_agg(w.city order by w.joined desc) filter (where w.city is not null))[1] as city,
       bool_or(q.voter is not null) as quiet, max(a.at) as last, count(distinct a.song)::int as played
     from who w left join active a using (voter) left join nxtup.quiet q using (voter) group by w.person order by min(w.joined) desc, w.person`, [SINCE]);
   for (const f of fans) if (f.quiet) f.last = f.played = null;
@@ -63,7 +68,7 @@ async function everything() {
   const place = new Map(fans.flatMap((f, i) => f.voters.map(v => [v, i]))), guests = new Map();
   for (const v of [...votes].reverse()) if (!place.has(v.voter) && !guests.has(v.voter)) guests.set(v.voter, guests.size + 1);
   return {
-    now, weeks, watched, voted, since: SINCE,
+    now, today: ukDay(), periods, visits: Object.fromEntries(visits.map(v => [v.day, v.visits])), least: LEAST, watched, voted, since: SINCE,
     fans: fans.map(({ voters, ...f }) => f),
     votes: votes.map(v => ({ song: v.song, fan: place.get(v.voter) ?? null, guest: guests.get(v.voter) ?? null, now: v.week === now, at: v.at, counts: v.counts })),
     guests: guests.size

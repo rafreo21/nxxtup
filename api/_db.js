@@ -184,6 +184,20 @@ const STEPS = [
   async run => {
     // Gigs and offers are their own choice, only for fans who say they are 18 or over.
     await run("alter table nxtup.fans add column offers_at timestamptz");
+  },
+  async run => {
+    // Visitors by month, and what kind of device and rough place they came from. Totals only. See api/_crowd.js.
+    await run("alter table nxtup.visits add column months int not null default 0, add column month_back int not null default 0");
+    // Counting began on 26 December 2026, so until then this week and this month hold the same visitors.
+    await run("update nxtup.visits set months = fans where day between '2026-12-21' and '2026-12-27'");
+    await run(`create table nxtup.crowd (
+      day date not null, kind text not null, name text not null,
+      day_n int not null default 0, week_n int not null default 0, month_n int not null default 0,
+      primary key (day, kind, name)
+    )`);
+    await run("alter table nxtup.crowd enable row level security");
+    // The city a fan chose to give with the gigs and offers tick.
+    await run("alter table nxtup.fans add column city text");
   }
 ];
 
