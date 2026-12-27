@@ -607,26 +607,25 @@ section.called:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:
 .cell .says2>span{margin-top:4px;font-size:14px;font-weight:400}
 .cell strong{flex:none;font-size:34px;font-weight:900;font-stretch:112%;letter-spacing:-.05em;line-height:1;white-space:nowrap}
 .cell>.ic{flex:none;width:18px;height:18px;margin-left:-4px}
-/* Blue is the battle and green is the crew, on the row and on the sheet it opens. */
-#battle,#panel[data-of=battle]{--own:#2438c9}
-#crew,#panel[data-of=crew]{--own:#07563a}
-.cell{border-color:var(--own)!important;background:var(--own);color:var(--w)}
-.cell .stack .mug{border-color:var(--own)}
-.cell .stack .mug:first-child{background:var(--w);color:var(--own)}
-.cell strong{color:var(--y)}
+/* Blue is the battle and green is the crew, on the row and on the sheet it opens.
+   Both are light enough for black text and icons. */
+#battle,#panel[data-of=battle]{--own:#79aaff}
+#crew,#panel[data-of=crew]{--own:#3fd07f}
+.cell{border-color:var(--k)!important;background:var(--own);color:var(--k)}
+.cell .stack .mug{border-color:var(--own);background:var(--w);color:var(--k)}
+.cell .stack .mug:first-child{background:var(--k);color:var(--w)}
 @media(max-width:340px){.cell>.ic{display:none}.board .mug{width:62px!important;height:62px!important}}
 @media(max-width:400px){.cell{gap:11px;padding:12px}.cell .stack{width:66px}.cell .stack .mug{width:36px;height:36px}.cell b{font-size:17px}.cell strong{font-size:26px}}
 @media(hover:hover){
-  .cell:hover:not(:disabled){background:var(--w);color:var(--own)}
-  .cell:hover strong{color:inherit}
+  .cell:hover:not(:disabled){background:var(--w);color:var(--k)}
   .cell:hover .stack .mug{border-color:var(--w)}
-  .cell:hover .stack .mug:first-child{background:var(--own);color:var(--w)}
+  .cell:hover .stack .mug:last-child{background:var(--own)}
 }
 /* The sheet: a scoreboard for the battle, the week's votes for the crew */
 #panel.big .ptop{padding-top:calc(30px + env(safe-area-inset-top))}
 #panel.big .whose{gap:16px;min-width:0}
 #panel.big .whose>div:not(.score,.board){min-width:0;padding-right:50px;overflow-wrap:anywhere}
-#panel.big .score{flex:none;width:104px;height:96px;background:var(--y);color:var(--own)}
+#panel.big .score{flex:none;width:104px;height:96px;background:var(--w);color:var(--k)}
 #panel.big[data-of=battle] .whose{display:block}
 .board{display:grid;grid-template-columns:auto 1fr auto;align-items:start;gap:8px;margin:20px 0 0}
 .board .peek{align-items:center;flex-direction:column;justify-content:center;gap:8px;min-width:0;text-align:center;font-size:16px}
@@ -653,15 +652,10 @@ section.called:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:
 @media(forced-colors:active){.picks3 i{border:1px solid}}
 #social{align-content:start}
 .celled{display:grid;grid-template-rows:1fr auto}
-#panel.big .ptop{background:var(--own);color:var(--w)}
-#panel.big .ptop::before{background:rgb(255 250 240/.5)}
-#panel.big #shut{color:var(--k)}
-#panel.big .ptop :focus-visible{outline-color:var(--y)}
-#panel.big .board .mug{background:var(--w);color:var(--own)}
-#panel.big .board .peek:last-child .mug{background:var(--y);color:var(--k)}
-#panel.big .board strong{color:var(--y)}
-#panel.big .picks3 i:not(.none){background:var(--own);color:var(--w)}
-#panel.big .versus .picks3+.picks3{border-color:var(--own)}
-#panel.big .folk .mug{background:var(--own);color:var(--w)}
-#panel.big .pfoot .main{border-color:var(--own);background:var(--own);color:var(--w)}
-@media(hover:hover){#panel.big .pfoot .main:hover:not(:disabled){background:var(--y);color:var(--k)}#panel.big .board button.peek:hover{background:none!important;color:var(--y)!important}}
+#panel.big .ptop{background:var(--own);color:var(--k)}
+#panel.big .board .mug{background:var(--k);color:var(--w)}
+#panel.big .board .peek:last-child .mug{background:var(--w);color:var(--k)}
+#panel.big .picks3 i:not(.none){background:var(--own);color:var(--k)}
+#panel.big .folk .mug{background:var(--own);color:var(--k)}
+#panel.big .pfoot .main{border-color:var(--k);background:var(--own);color:var(--k)}
+@media(hover:hover){#panel.big .pfoot .main:hover:not(:disabled){background:var(--k);color:var(--w)}#panel.big .board button.peek:hover{background:none!important;color:var(--k)!important}}
