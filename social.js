@@ -318,11 +318,23 @@
           button("Not now", () => { look = null; drawCrew(); }))];
     }
     if (c) return [c.name, block(c.votes, c.votes === 1 ? "vote this week" : "votes this week"), back(`Backing ${c.artist}`), crowd(c),
-      c.unseen ? p(`Only you see your name here. ${SEEN} 13+`, "small") : c.closed && !store.get("hush", false) && p("New: crewmates can see each other's socials and the last songs they voted for. Yours stay hidden until you say yes.", "small"),
+      c.unseen && p(`Only you see your name here. ${SEEN} 13+`, "small"),
       acts(button("Invite", e => shareIt(e.currentTarget, `Join ${c.name} on Nxxtup. We're backing ${c.artist}.`, link("crew", c.id)), { main: true, ic: "share" }),
-        c.unseen ? button("Show my name", () => drawCrew.after(() => call("join", { id: c.id, first: data.name || undefined, open: true })))
-          : c.closed && !store.get("hush", false) && [button("Show mine", () => drawCrew.after(() => call("join", { id: c.id, open: true }))), button("Keep hidden", () => { store.set("hush", true); drawCrew(); })])];
+        c.unseen && button("Show my name", () => drawCrew.after(() => call("join", { id: c.id, first: data.name || undefined, open: true })))),
+      !c.unseen && (c.closed || told) && tellCrew()];
     return ["Crews", block(0, "", "friends"), back("Back an artist together"), acts(button("Start a crew", start, { main: true }))];
+  }
+  // Told once, for those who joined before crewmates saw songs and socials. Theirs show only after this note has
+  // been on their screen. It stays for the rest of the visit.
+  let told = false;
+  function tellCrew() {
+    const note = make("p", "small"), off = make("a", "", "Change");
+    off.href = "profile.html#edit"; note.append("Your crew can now see your socials and last 3 votes. ", off);
+    if (!told) new IntersectionObserver((seen, eye) => {
+      if (told || document.hidden || !seen.some(x => x.isIntersecting)) return;
+      eye.disconnect(); told = true; call("show", { open: true, told: true }).catch(() => { told = false; });
+    }, { threshold: 1 }).observe(note);
+    return note;
   }
   const drawCrew = panel("crew", crewView);
 

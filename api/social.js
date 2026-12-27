@@ -73,7 +73,7 @@ const three = list => Array.isArray(list) && new Set(list).size === 3 && list.le
 
 // ---- Crews. A vote for a song counts for a crew when its artist is on it. Only its members and people
 // with its link can see it. `who` names a member without giving away their code. Members also see the last three
-// songs and the socials of each other, but only of those who were told and said yes (`open`).
+// songs and the socials of each other, but only of those who were told and have not switched it off (`open`).
 const who = (voter, crew) => createHash("sha256").update(`${crew}:${voter}`).digest("hex").slice(0, 16);
 async function crew(id, me) {
   const { rows } = await db().query(`select c.id, c.name, c.artist, v.song, count(distinct v.inbox)::int as n,
@@ -93,15 +93,16 @@ async function crew(id, me) {
       ...(own && p.open && p.voter !== me && { likes: await likes(p.voter, 3), socials: await socials(p.voter) })
     }))),
     unseen: !!own && !own.shown, // joined before crews showed names
-    closed: !!own && !own.open // joined before crewmates saw songs and socials
+    open: !!own?.open, // their songs and socials show to the crew
+    closed: !!own && own.open === null // joined before that, and not told yet
   };
 }
 // Everyone in a crew has a first name, because the others see it.
-// `open` comes from a page that told them what crewmates see.
+// `open` comes from a page that told them what crewmates see. Once switched off, it stays off.
 async function join(voter, id, first, open) {
   if (first !== undefined || !(await person(voter)).name) await saveName(voter, first);
   await db().query(`insert into nxtup.members as m (voter, crew, shown, open) values ($1, $2, true, $3) on conflict (voter)
-    do update set crew = excluded.crew, shown = true, open = excluded.open or (m.crew = excluded.crew and m.open), joined_at = case when m.crew = excluded.crew then m.joined_at else now() end`, [voter, id, open === true]);
+    do update set crew = excluded.crew, shown = true, open = case when m.open is false then false else excluded.open or (m.crew = excluded.crew and m.open) end, joined_at = case when m.crew = excluded.crew then m.joined_at else now() end`, [voter, id, open === true || null]);
 }
 
 // ---- Everything one fan sees
@@ -156,6 +157,13 @@ const JOBS = {
     await join(me, id, undefined, open);
   },
   async crew({ id }, me) { return { invite: await crew(String(id), me) }; },
+  // Whether the crew sees their songs and socials. Null in the database means they were never told, so
+  // `told` (the note was on their screen) switches it on without undoing a choice they already made.
+  async show({ open, told }, me) {
+    if (typeof open !== "boolean") refuse("Choose yes or no.");
+    await db().query("update nxtup.members set open = $2 where voter = $1 and (open is null or not $3)", [me, open, told === true]);
+    return {};
+  },
   async join({ id, first, open }, me) {
     await needFan(me);
     if (!await one("select id from nxtup.crews where id = $1", [String(id)])) refuse("That crew has gone.", 404);
