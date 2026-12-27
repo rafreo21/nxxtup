@@ -675,7 +675,7 @@ async function setVote(v, kind, row) {
 }
 
 // ---- "I voted": a picture and a link to send to friends, once the vote is really counted
-let voted = null;
+let voted = null, votedPicture = null; // the file is made before anyone taps, because an iPhone only opens its share menu straight after a tap
 const canvas = Object.assign(document.createElement("canvas"), { width: 1080, height: 1920 });
 function hideCard() { $("card").hidden = true; $("after").append($("card")); }
 async function showCard(v, row) {
@@ -689,8 +689,13 @@ async function showCard(v, row) {
   hideCard();
   $("joined").textContent = welcome; $("joined").hidden = !welcome; welcome = "";
   (row?.isConnected ? row : $("after")).append($("card"));
+  votedPicture = null;
   await paintVote(v, inTen ? place : 0);
-  $("art").src = canvas.toDataURL();
+  if (voted !== v) return; // another vote came in while this one was being drawn
+  const file = await picture();
+  if (voted !== v) return;
+  votedPicture = file;
+  URL.revokeObjectURL($("art").src); $("art").src = URL.createObjectURL(file);
   $("card").hidden = false;
 }
 // Each song keeps one pair of colours, worked out from its id: the card, then the number. The site itself stays yellow and black.
@@ -735,10 +740,10 @@ async function paintVote(v, place) {
 }
 const cardUrl = () => songUrl(voted, true);
 const picture = () => new Promise(done => canvas.toBlob(b => done(new File([b], "i-voted.png", { type: "image/png" })), "image/png"));
-$("cardShare").addEventListener("click", async () => {
-  shareIt($("cardShare"), `I voted for ${voted.title} by ${voted.artist}. Who gets yours?`, cardUrl(), await picture());
+$("cardShare").addEventListener("click", () => {
+  shareIt($("cardShare"), `I voted for ${voted.title} by ${voted.artist}. Who gets yours?`, cardUrl(), votedPicture);
 });
-$("cardSave").addEventListener("click", async () => saveFile(await picture()));
+$("cardSave").addEventListener("click", () => saveFile(votedPicture));
 $("cardLink").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(cardUrl()); $("said").textContent = "Link copied."; } catch { $("said").textContent = cardUrl(); }
 });
@@ -747,7 +752,7 @@ $("cardClose").addEventListener("click", hideCard);
 // ---- Name and email: needed before a vote or a Spotlight pick, never at the door, and only once in each
 // browser. Agreeing to emails is a separate tick and a free choice.
 const askBox = $("ask"); // kept here, because a redraw can lift it off the page for a moment
-let asking = null, held = 0, welcome = "";
+let asking = null, proving = null, held = 0, welcome = "";
 const signedUp = () => store.get("fan", false);
 const typing = () => askBox.contains(document.activeElement) ? document.activeElement : null;
 // `key` is the song or artist, `place` finds where the question sits and `then` is what was tapped.
@@ -759,8 +764,10 @@ function askFor({ key, title, button, place, then }) {
   $("joinWhy").textContent = held ? `Add your name and email once. Your ${held === 1 ? "earlier vote counts" : `${held} earlier votes count`} again too.` : "Add your name and email once, then vote as much as you like.";
   $("joinName").value ||= store.get("name", "");
   $("joinError").textContent = "";
+  $("join").hidden = !!proving; $("prove").hidden = !proving;
+  if (proving) $("prove").querySelector("[type=submit]").textContent = button;
   askBox.hidden = false; placeAsk();
-  $("joinTitle").focus({ preventScroll: true });
+  $(proving ? "proveTitle" : "joinTitle").focus({ preventScroll: true });
   askBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 function askSong(v, row) {
@@ -793,30 +800,60 @@ $("join").addEventListener("submit", async e => {
   };
   if (go.disabled || say(!name ? ["joinName", "Add your first name."]
     : !email.value.trim() || !email.checkValidity() ? ["joinEmail", "Check your email address. It should look like name@example.com."] : null)) return;
-  const yes = $("joinYes").checked;
+  const mine = { name, email: email.value.trim(), yes: $("joinYes").checked, offers: $("joinOffers").checked };
   go.disabled = true;
   try {
-    const res = await sendFan({ name, email: email.value.trim(), yes });
-    if (!res.ok) {
-      const { error, field } = await res.json().catch(() => ({}));
-      return say([{ name: "joinName", email: "joinEmail" }[field], error || "That did not go through. Try again."]);
-    }
-    store.set("fan", true); changes++; // an answer from before this is out of date
-    $("join").reset();
-    // The same name is used on their page and in battles, so they never type it twice.
-    if (!store.get("name", "")) {
-      const first = name.slice(0, 20).trim(); store.set("name", first);
-      fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "profile", name: first, voter }) }).catch(() => {});
-    }
-    welcome = `You're in, ${name}.${yes ? " Emails start soon." : ""}`;
-    const then = asking?.then, picking = !!asking?.key.key; // artists have a key, songs do not
-    stopAsking();
-    then?.();
-    // Earlier votes and an earlier pick count again too. What was just sent brings its own answer.
-    if (!voting) loadVotes();
-    if (!picking) callSpotlight().catch(() => {});
+    const res = await sendFan(mine), answer = await res.json().catch(() => ({}));
+    if (!res.ok) return say([{ name: "joinName", email: "joinEmail" }[answer.field], answer.error || "That did not go through. Try again."]);
+    if (answer.code) proveIt(mine); else signedNow(mine, answer);
   } catch { say([null, "That did not go through. Try again."]); } finally { go.disabled = false; }
 });
+// The name and email are in, so what was tapped goes ahead.
+function signedNow({ name, yes, offers }, { pick }) {
+  store.set("fan", true); changes++; // an answer from before this is out of date
+  if (pick) store.set("spotpick", pick);
+  $("join").reset(); proving = null;
+  // The same name is used on their page and in battles, so they never type it twice.
+  if (!store.get("name", "")) {
+    const first = name.slice(0, 20).trim(); store.set("name", first);
+    fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "profile", name: first, voter }) }).catch(() => {});
+  }
+  welcome = `You're in, ${name}.${yes || offers ? " Emails start soon." : ""}`;
+  const then = asking?.then, picking = !!asking?.key.key; // artists have a key, songs do not
+  stopAsking();
+  then?.();
+  // Earlier votes and an earlier pick count again too. What was just sent brings its own answer.
+  if (!voting) loadVotes();
+  if (!picking) callSpotlight().catch(() => {});
+}
+// Second step, once email codes are on: the code proves the address is theirs.
+function proveIt(mine) {
+  proving = mine; $("join").hidden = true; $("prove").hidden = false;
+  $("prove").querySelector("[type=submit]").textContent = $("join").querySelector("[type=submit]").textContent;
+  $("proveWhy").textContent = `We sent six numbers to ${mine.email}. They work for 10 minutes.`;
+  $("proveCode").value = ""; $("proveError").textContent = ""; $("proveCode").focus({ preventScroll: true });
+  askBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+async function prove(extra) {
+  const buttons = $("prove").querySelectorAll("button"), mine = proving;
+  buttons.forEach(b => { b.disabled = true; }); $("proveError").textContent = "";
+  try {
+    const res = await sendFan({ ...mine, ...extra }), answer = await res.json().catch(() => ({}));
+    if (proving !== mine) return;
+    if (!res.ok) { $("proveError").textContent = answer.error || "That did not go through. Try again."; $("proveCode").select(); }
+    else if (answer.code) { proveIt(mine); $("proveWhy").textContent = `We sent a new code to ${mine.email}. Only the newest one works.`; }
+    else signedNow(mine, answer);
+  } catch { $("proveError").textContent = "That did not go through. Try again."; } finally { buttons.forEach(b => { b.disabled = false; }); }
+}
+$("prove").addEventListener("submit", e => {
+  e.preventDefault();
+  const code = $("proveCode").value.replace(/\D/g, "");
+  if (!proving || $("prove").querySelector("[type=submit]").disabled) return;
+  if (code.length !== 6) { $("proveError").textContent = "The code has six numbers."; $("proveCode").focus(); return; }
+  prove({ code });
+});
+$("proveAgain").addEventListener("click", () => prove());
+$("proveBack").addEventListener("click", () => { proving = null; $("prove").hidden = true; $("join").hidden = false; $("joinEmail").focus({ preventScroll: true }); });
 
 // ---- Votes and sharing
 function vote(kind) {

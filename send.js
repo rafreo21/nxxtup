@@ -28,7 +28,12 @@ async function shareIt(button, text, url, file) {
 }
 // Links go through /s/, so the preview in a chat app names the song. See api/link.js.
 const songUrl = (v, voted) => `${location.origin}/s/${v.id}${voted ? "?vote" : ""}`;
-function saveFile(file) {
+// An iPhone would put a download in Files. Its share menu has "Save Image", which puts it in Photos.
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+async function saveFile(file) {
+  if (apple && navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === "AbortError") return; }
+  }
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name }); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }

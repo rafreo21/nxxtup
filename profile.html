@@ -97,6 +97,12 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
     </section>
     <section><h2>Songs you like</h2><p id="none" class="small">Vote for a song and it shows here.</p><ol class="liked" id="liked"></ol><div class="cardacts"><button id="more" type="button">Show all</button></div></section>
     <section class="called" id="called" hidden></section>
+    <section id="mail" hidden>
+      <h2 id="emails" style="margin-bottom:14px">Emails</h2>
+      <label class="tick"><input id="yes" type="checkbox"><span>My song moves, the Top 10 is out or a friend beats me</span></label>
+      <label class="tick"><input id="offers" type="checkbox"><span>I'm 18 or over. Gigs and offers from artists I vote for</span></label>
+      <p id="mailed" class="small" role="status">Two a week at most.</p>
+    </section>
     <section>
       <h2>Use another device</h2>
       <div class="cardacts"><button id="get" type="button">Get a code</button><button id="have" type="button">I have a code</button></div>
@@ -291,7 +297,16 @@ const freshen = () => { if (!busy && me && !document.hidden) { voter = get("vote
 addEventListener("storage", e => { if (["nxtup.voted", "nxtup.voter", "nxtup.name"].includes(e.key)) freshen(); });
 addEventListener("pageshow", e => { if (e.persisted) freshen(); });
 document.addEventListener("visibilitychange", freshen);
-call("me").then(() => { draw(); if (location.hash === "#code") $("have").click(); }, e => { $("wait").textContent = e.message; });
+// ---- Emails: two choices, saved as soon as they are tapped
+const choose = async emails => { const res = await fetch("api/fans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, emails }) }); if (!res.ok) throw 0; const now = await res.json(); $("mail").hidden = !!now.none; $("yes").checked = now.yes; $("offers").checked = now.offers; };
+const emailing = () => get("fan", false) ? choose(true).then(() => { if (location.hash === "#emails") $("mail").scrollIntoView(); }, () => {}) : 0;
+for (const k of ["yes", "offers"]) $(k).addEventListener("change", async e => {
+  const on = e.target.checked; $("yes").disabled = $("offers").disabled = true;
+  try { await choose({ [k]: on }); $("mailed").textContent = on ? "Saved. Two a week at most." : "Saved."; }
+  catch { e.target.checked = !on; $("mailed").textContent = "That did not save. Try again."; }
+  $("yes").disabled = $("offers").disabled = false; e.target.focus();
+});
+call("me").then(() => { draw(); emailing(); if (location.hash === "#code") $("have").click(); }, e => { $("wait").textContent = e.message; });
 </script>
 </body>
 </html>

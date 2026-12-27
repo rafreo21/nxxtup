@@ -1,4 +1,4 @@
-// The three emails fans can ask for. Nothing sends them yet. Each takes plain details and gives back a
+// The three emails fans can ask for, and the one with a sign-up code. Nothing sends them yet. Each takes plain details and gives back a
 // subject and a page that works in mail apps: tables, and styles on each part. The logo is the only picture, and
 // apps that block pictures show the name in its place.
 const SITE = "https://nxxtup.vercel.app/";
@@ -6,8 +6,8 @@ const safe = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const BIG = "font-family:'Arial Black',Arial,sans-serif;font-weight:900;letter-spacing:-.03em";
 const TEXT = "font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#15120c";
 
-const page = ({ subject, peek, headline, body, button, link, stop }) => ({
-  subject,
+const page = ({ subject, peek, headline, body, button, link, stop, text }) => ({
+  subject, text,
   html: `<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><title>${safe(subject)}</title></head>
 <body style="margin:0;padding:0;background:#fffaf0">
 <div style="display:none;max-height:0;overflow:hidden">${safe(peek)}</div>
@@ -18,8 +18,8 @@ const page = ({ subject, peek, headline, body, button, link, stop }) => ({
 <h1 style="${BIG};margin:26px 0 0;font-size:36px;line-height:1.05;color:#15120c">${safe(headline)}</h1>
 </td></tr>
 <tr><td style="padding:22px 24px 8px;${TEXT}">${body}</td></tr>
-<tr><td style="padding:12px 24px 30px"><a href="${safe(link)}" style="display:inline-block;background:#15120c;color:#fffaf0;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;text-decoration:none;padding:14px 22px;border-radius:6px">${safe(button)}</a></td></tr>
-<tr><td style="background:#15120c;padding:16px 24px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#c9bfa8">You asked Nxxtup for these emails. Never more than two a week.<br>Nxxtup is run by ehllo Ltd. Questions? <a href="mailto:support@ehllo.io" style="color:#fffaf0">support@ehllo.io</a><br><a href="${safe(stop)}" style="color:#fffaf0">Stop these emails</a> &nbsp; <a href="${SITE}privacy.html" style="color:#fffaf0">What we keep and why</a></td></tr>
+${button ? `<tr><td style="padding:12px 24px 30px"><a href="${safe(link)}" style="display:inline-block;background:#15120c;color:#fffaf0;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;text-decoration:none;padding:14px 22px;border-radius:6px">${safe(button)}</a></td></tr>` : ""}
+<tr><td style="background:#15120c;padding:16px 24px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#c9bfa8">${stop ? "You asked Nxxtup for these emails. Never more than two a week.<br>" : ""}Nxxtup is run by ehllo Ltd. Questions? <a href="mailto:support@ehllo.io" style="color:#fffaf0">support@ehllo.io</a><br>${stop ? `<a href="${safe(stop)}" style="color:#fffaf0">Stop these emails</a> &nbsp; ` : ""}<a href="${SITE}privacy.html" style="color:#fffaf0">What we keep and why</a></td></tr>
 </table></td></tr></table></body></html>`
 });
 const para = s => `<p style="margin:0 0 14px">${s}</p>`;
@@ -50,4 +50,12 @@ const beaten = ({ name, friend, mine, theirs, link, stop }) => page({
     [[`${friend}'s Top 3`, theirs], ["Your Top 3", mine]].map(([who, s]) => para(`<b>${safe(who)}</b><br>${s.songs.map(safe).join("<br>")}`)).join(""),
   button: "Ask for a rematch", link, stop
 });
-module.exports = { climbed, topTen, beaten };
+// Proves an address. The code comes first in the subject, so it can be read, or filled in by the phone, without opening the email.
+const code = ({ code, minutes }) => page({
+  subject: `${code} is your Nxxtup code`, peek: `Type it on Nxxtup within ${minutes} minutes.`,
+  headline: "Here's your code",
+  body: `<p style="${BIG};margin:4px 0 14px;font-size:44px;line-height:1.1;letter-spacing:.06em;color:#15120c">${safe(code)}</p>` +
+    para(`Type it on Nxxtup within ${minutes} minutes.`) + para("Didn't ask for it? You can ignore this email."),
+  text: `${code} is your Nxxtup code.\n\nType it on Nxxtup within ${minutes} minutes.\n\nDidn't ask for it? You can ignore this email.\n\nNxxtup is run by ehllo Ltd. Questions? support@ehllo.io`
+});
+module.exports = { climbed, topTen, beaten, code };

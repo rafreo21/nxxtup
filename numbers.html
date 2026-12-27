@@ -37,7 +37,9 @@ button.line:focus-visible{outline-offset:2px}
 .find input::placeholder{text-overflow:ellipsis}
 .find input,.pbody .find input{margin:0;padding-left:38px}
 .pbody .find{position:relative;margin:4px 0 6px}
-.sort{position:relative}
+.sort{position:relative;min-width:0}
+.sort[hidden]{display:none}
+.sort select{max-width:100%;text-overflow:ellipsis}
 .sort select{appearance:none;-webkit-appearance:none;height:100%;min-height:44px;padding:8px 38px 8px 13px;border:1.5px solid var(--k);border-radius:6px;background:transparent;color:var(--k);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
 .sort .ic{position:absolute;right:12px;top:14px;width:16px;height:16px;pointer-events:none}
 .ranked .line{grid-template-columns:30px 1fr auto}
@@ -96,6 +98,8 @@ button.line:focus-visible{outline-offset:2px}
   .sort select:hover{background:rgb(21 18 12/.06)}
   .cols button:hover:not(:disabled){background:rgb(255 250 240/.12);color:inherit}
 }
+@media(max-width:699px){.two{flex-wrap:wrap}.two .find{flex:1 0 100%}.two .sort{flex:1}.two .sort select{width:100%}}
+@media(min-width:700px){.two .sort select{max-width:220px}}
 @media(min-width:1000px){
   .board{grid-template-columns:2fr 1fr;gap:16px}
   .small3{grid-template-columns:1fr;gap:16px}
@@ -155,6 +159,7 @@ h1:focus{outline:none}
   <div class="pbody" id="pbody"></div>
 </dialog>
 <script src="videos.js"></script>
+<script src="credited.js"></script>
 <script src="sheet.js"></script>
 <script>
 "use strict";
@@ -236,19 +241,23 @@ function pages(rows, { row, words, hint, ranked, nothing, search = rows.length >
   return all;
 }
 // A screen with line tabs, a search, a sort and one list.
-function screen(kinds, sorts, get) {
+function screen(kinds, sorts, get, only) {
   let kind = kinds[0][0], list, q = "";
   const row = el("div", null, [], "kinds"), body = el("div", null), sort = el("select", null, sorts.map(([v, t]) => Object.assign(el("option", t), { value: v })));
   sort.setAttribute("aria-label", "Sort");
+  const pickOne = only && el("select", null, only.map(([v, t]) => Object.assign(el("option", t), { value: v }))), box = s => el("div", null, [s, icon("M6 9l6 6 6-6")], "sort");
+  pickOne?.setAttribute("aria-label", "Artist"); pickOne?.addEventListener("change", () => draw());
+  const boxes = [...(pickOne ? [pickOne] : []), sort].map(box);
   const field = finder("Search", v => { q = v; list.filter(q); }), input = field.querySelector("input"), note = none("");
   const draw = () => {
-    const now = get(kind, sort.value); list = pages(now.rows, { ...now, search: false }); if (q) list.filter(q);
+    const now = get(kind, sort.value, pickOne?.value); list = pages(now.rows, { ...now, search: false }); if (q) list.filter(q);
     input.placeholder = now.hint; input.setAttribute("aria-label", now.hint); note.textContent = now.note; body.replaceChildren(list);
+    for (const b of boxes) b.hidden = kind === "none"; // nothing to sort or filter there
     for (const b of row.children) b.value === kind ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current");
   };
   row.append(...kinds.map(([v, t, n]) => { const b = tap(t, () => { kind = v; q = input.value = ""; draw(); }); b.value = v; if (n !== undefined) b.append(el("span", String(n))); return b; }));
   sort.addEventListener("change", draw); draw();
-  return el("div", null, [row, el("div", null, [field, el("div", null, [sort, icon("M6 9l6 6 6-6")], "sort")], "tools"), body, note]);
+  return el("div", null, [row, el("div", null, [field, ...boxes], pickOne ? "tools two" : "tools"), body, note]);
 }
 
 function page(data) {
@@ -265,7 +274,7 @@ function page(data) {
   function fan(f) {
     const theirs = votes.filter(v => fans[v.fan] === f);
     open(f.name, el("dl", null, [
-      ...fact("Email", f.email || "None"), ...fact("Wants emails", f.emails ? "Yes" : "No"), ...fact("Joined", moment(f.joined)), ...fact("Last visit", seen(f)),
+      ...fact("Email", f.email || "None"), ...fact("Wants emails", f.emails ? "Yes" : "No"), ...fact("Wants offers", f.offers ? "Yes, 18 or over" : "No"), ...fact("Joined", moment(f.joined)), ...fact("Last visit", seen(f)),
       ...fact("Songs played", f.quiet ? "Not counted" : String(f.played))
     ], "facts"), ...(theirs.length ? voteList(theirs) : [el("h3", "Votes"), none("No votes yet.")]));
   }
@@ -277,11 +286,16 @@ function page(data) {
   const guest = n => open(`No name ${n}`, el("p", "One browser. Its votes count once it adds a name and email."), ...voteList(votes.filter(v => v.guest === n)));
   const guestRow = n => { const b = tap(null, () => guest(n), "line"); b.append(el("b", `No name ${n}`), el("small", count(votes.filter(v => v.guest === n).length, "vote"))); return el("li", null, [b]); };
   const many = f => votes.filter(v => fans[v.fan] === f).length;
-  const people = screen([["named", "Fans", fans.length], ["none", "No name", guests]], ["new", "votes", "seen"].map((k, i) => [k, ["Newest", "Most votes", "Last visit"][i]]), (kind, sort) => kind === "none"
+  // Who each fan has voted for, with everyone credited on the song.
+  const backs = new Map();
+  for (const v of votes) if (fans[v.fan]) for (const a of window.credited(song(v.song)).filter(Boolean)) backs.set(fans[v.fan], (backs.get(fans[v.fan]) || new Set()).add(a));
+  const artists = [...new Set([...backs.values()].flatMap(s => [...s]))].sort((a, b) => a.localeCompare(b));
+  const people = screen([["named", "Fans", fans.length], ["offers", "Offers", fans.filter(f => f.offers).length], ["none", "No name", guests]], ["new", "votes", "seen"].map((k, i) => [k, ["Newest", "Most votes", "Last visit"][i]]), (kind, sort, artist) => kind === "none"
     ? { rows: Array.from({ length: guests }, (_, i) => i + 1), row: guestRow, words: n => `No name ${n}`, hint: "Search", nothing: "Everyone who voted has added a name.", note: "Their votes don't count until they add a name and email." }
-    : { rows: sort === "votes" ? [...fans].sort((a, b) => many(b) - many(a)) : sort === "seen" ? [...fans].sort((a, b) => (b.last || "").localeCompare(a.last || "")) : fans,
-        row: fanRow, words: f => `${f.name} ${f.email || ""}`, hint: "Search fans", nothing: "Nobody has added a name yet.",
-        note: `Emails are as typed, not checked yet. Last visit and songs played count from ${moment(since)}.` });
+    : { rows: (sort === "votes" ? [...fans].sort((a, b) => many(b) - many(a)) : sort === "seen" ? [...fans].sort((a, b) => (b.last || "").localeCompare(a.last || "")) : fans)
+          .filter(f => (kind !== "offers" || f.offers) && (!artist || backs.get(f)?.has(artist))),
+        row: fanRow, words: f => `${f.name} ${f.email || ""}`, hint: "Search fans", nothing: artist ? `Nobody here has voted for ${artist}.` : kind === "offers" ? "Nobody has ticked offers yet." : "Nobody has added a name yet.",
+        note: kind === "offers" ? "They said they are 18 or over and ticked gigs and offers. Only send offers to these fans." : `Emails are as typed, not checked yet. Last visit and songs played count from ${moment(since)}.` }, [["", "All artists"], ...artists.map(a => [a, a])]);
 
   // ---- Songs, for this week or since the start
   function voters(id, when) {

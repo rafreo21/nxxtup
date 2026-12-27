@@ -1,6 +1,7 @@
 // The weekly Spotlight. GET says whose week it is and who fans can pick from. POST picks one of the three.
 // The first visit of a new week, or the morning job, turns last week's result into this week's artist.
 const { ARTISTS } = require("./_videos.js");
+const codes = require("./_code.js");
 const { db, ready, scramble } = require("./_db.js");
 const { weekStart, name } = require("./_week.js");
 const POOL = ARTISTS.map(a => a.key);
@@ -81,7 +82,7 @@ module.exports = async (req, res) => {
       let body; try { body = req.body; } catch {}
       const { artist, voter } = body || {};
       if (!now.choices.includes(artist) || !/^[0-9a-f-]{36}$/.test(voter)) return res.status(400).json({ error: "That vote is not valid" });
-      if (!(await db().query("select 1 from nxtup.fans where voter = $1", [scramble(voter)])).rows.length) return res.status(403).json({ error: "Add your name and email first", signed: false });
+      if (!(await db().query(`select 1 from nxtup.fans where voter = $1 ${codes.on() ? "and confirmed_at is not null" : ""}`, [scramble(voter)])).rows.length) return res.status(403).json({ error: "Add your name and email first", signed: false });
       // One pick per browser each week. Picking someone else moves it.
       await db().query(`insert into nxtup.spotlight_votes (week, voter, artist) values ($1, $2, $3)
         on conflict (week, voter) do update set artist = excluded.artist, created_at = now()`, [now.week, scramble(voter), artist]);

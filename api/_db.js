@@ -180,6 +180,10 @@ const STEPS = [
       from nxtup.votes v join nxtup.signed s using (voter) order by v.week, v.song, s.inbox, v.created_at`);
     await run(`create or replace view nxtup.picked as select distinct on (v.week, s.inbox) v.week, v.artist, v.voter
       from nxtup.spotlight_votes v join nxtup.signed s using (voter) order by v.week, s.inbox, v.created_at desc`);
+  },
+  async run => {
+    // Gigs and offers are their own choice, only for fans who say they are 18 or over.
+    await run("alter table nxtup.fans add column offers_at timestamptz");
   }
 ];
 

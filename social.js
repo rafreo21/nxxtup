@@ -73,6 +73,7 @@
     const ask = fields(bare("First name", input));
     const go = send && button(label, async () => {
       if (busy) return;
+      if (!input.value.trim()) { wrong.textContent = "Add your first name."; ask.hidden = false; input.focus(); return; }
       busy = true; wrong.textContent = ""; $("panel").setAttribute("aria-busy", "true");
       try {
         await send(input.value); store.set("name", input.value.trim());
