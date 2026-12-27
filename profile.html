@@ -51,9 +51,9 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .rename .wrong:empty{display:none}
 .rename .wrong{margin:0}
 .me .wrong{margin:12px 0 0;font-weight:700;font-size:15px}
-.me form{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-top:12px}
-.me form label{flex:0 1 240px;font-size:14px}
-.me form input{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px}
+.me form:not(.join){display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-top:12px}
+.me form:not(.join) label{flex:0 1 240px;font-size:14px}
+.me form:not(.join) input{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 11px;border:1.5px solid var(--k);border-radius:6px;background:#fff;color:var(--k);font:inherit;font-size:16px}
 .code{margin:12px 0 0;font-size:34px;font-weight:900;letter-spacing:.06em}
 .code:empty,.me .cardacts:not(:has(>:not([hidden]))){display:none}
 .me[aria-busy=true]{opacity:.6}
@@ -89,7 +89,7 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
           <div class="cardacts" id="acts"><button id="edit" type="button">Edit name</button></div>
         </div>
       </div>
-      <form id="form" novalidate><label>First name<input id="first" name="given-name" autocomplete="given-name" maxlength="20"></label><button class="main" type="submit">Save</button></form>
+      <div id="ask" class="signup" hidden></div>
       <p id="wrong" class="wrong" role="alert" hidden></p>
       <ul class="sees" aria-label="Who sees what">
         <li><svg class="ic" aria-hidden="true"><use href="#i-friends"/></svg>Friends see name, picture, songs</li>
@@ -127,6 +127,7 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 <script src="cities.js"></script>
 <script src="sheet.js"></script>
 <script src="send.js"></script>
+<script src="join.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -167,16 +168,16 @@ function likedRow(v) {
   a.prepend(words); li.append(a); return li;
 }
 const calls = () => me.called.map(c => song(c.song)).filter(Boolean);
+const mayAdd = () => !!me.name && me.signed;
 function draw() {
-  const typing = !me.name;
   $("wait").hidden = true; $("all").hidden = false;
   $("name").textContent = me.name || "You";
   $("pic").replaceChildren(me.photo ? Object.assign(new Image(), { src: me.photo, alt: "" }) : [...(me.name || "?")][0].toUpperCase());
   $("crew").hidden = !me.crew; if (me.crew) $("crew").textContent = `${me.crew.name}, backing ${me.crew.artist}`;
-  $("form").hidden = !typing; $("acts").hidden = typing;
-  // A picture needs a name first, so the pen waits for one.
-  $("photo").classList.toggle("can", !!me.name); $("file").disabled = !me.name;
-  $("file").setAttribute("aria-label", me.photo ? "Change picture" : "Add a picture"); $("photo").title = me.name ? $("file").getAttribute("aria-label") : "";
+  drawJoin(); $("acts").hidden = !me.signed || !me.name;
+  // A picture needs a name and email first, so the pen waits for them.
+  $("photo").classList.toggle("can", mayAdd()); $("file").disabled = !mayAdd();
+  $("file").setAttribute("aria-label", me.photo ? "Change picture" : "Add a picture"); $("photo").title = mayAdd() ? $("file").getAttribute("aria-label") : "";
   const likes = me.likes.map(song).filter(Boolean);
   $("none").hidden = likes.length; $("more").hidden = likes.length <= 5; $("more").textContent = `Show all ${likes.length}`;
   $("liked").replaceChildren(...likes.slice(0, 5).map(likedRow));
@@ -184,23 +185,25 @@ function draw() {
   if ($("panel").open) fill();
   drawCalled($("called"), calls(), () => openPanel("called"));
 }
-$("form").addEventListener("submit", e => { e.preventDefault(); run(async () => { await call("profile", { name: $("first").value }); set("name", me.name); }); });
+// No email yet: the same form as everywhere else. Drawn once, so what is being typed stays put.
+const showJoin = joinForm({ box: $("ask"), voter: () => voter, async done({ name }) {
+  const first = name.slice(0, 20).trim(); set("fan", true); set("name", first);
+  try { localStorage.removeItem("nxtup.left"); } catch {}
+  await run(() => call("profile", { name: first })); emailing();
+} });
+let joining;
+function drawJoin() {
+  $("ask").hidden = me.signed;
+  const name = me.name || get("name", "");
+  if (!me.signed && joining !== name) showJoin({ title: name ? "Add your email" : "Sign up", why: name ? "Then your votes count." : "", button: name ? "Add" : "Sign up", name, cross: false });
+  joining = me.signed ? undefined : name;
+}
 $("edit").addEventListener("click", () => openPanel("name"));
 $("more").addEventListener("click", () => openPanel("songs"));
-// The picture is cut to a small square here. That also drops anything hidden in the file, such as where it was taken.
 $("file").addEventListener("change", e => {
   const file = e.target.files[0]; e.target.value = "";
   if (file) run(async () => {
-    const c = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
-    try {
-      const url = URL.createObjectURL(file), img = Object.assign(new Image(), { src: url });
-      await img.decode();
-      const s = Math.min(img.naturalWidth, img.naturalHeight), pen = c.getContext("2d");
-      pen.fillStyle = "#fffaf0"; pen.fillRect(0, 0, 256, 256); pen.imageSmoothingQuality = "high";
-      pen.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
-      URL.revokeObjectURL(url);
-    } catch { throw new Error("That picture did not open. Try another one."); }
-    let photo; for (const q of [.85, .7, .5]) { photo = c.toDataURL("image/jpeg", q); if (photo.length < 60000) break; }
+    const photo = await cutPicture(file);
     await call("profile", { photo });
   });
 });
@@ -315,7 +318,9 @@ $("city").addEventListener("change", async e => {
   try { await choose({ city: e.target.value }); $("mailed").textContent = "Saved."; } catch (x) { $("mailed").textContent = x.message || "That did not save. Try again."; }
 });
 $("city").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
-call("me").then(() => { draw(); emailing(); if (location.hash === "#code") $("have").click(); }, e => { $("wait").textContent = e.message; });
+const useCode = () => { if (location.hash === "#code") $("have").click(); };
+addEventListener("hashchange", useCode);
+call("me").then(() => { draw(); emailing(); useCode(); }, e => { $("wait").textContent = e.message; });
 </script>
 </body>
 </html>

@@ -25,7 +25,7 @@
       res = await fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, do: job, voter, ...thisDevice() }) });
       answer = await res.json();
     } catch { throw new Error("That did not work. Try again."); }
-    if (!res.ok) throw Object.assign(new Error(answer.error), { status: res.status });
+    if (!res.ok) throw Object.assign(new Error(answer.error), { status: res.status, need: answer.need });
     if (answer.out) { signOut(); throw new Error("This device was disconnected."); }
     data = answer; return answer;
   }
@@ -67,7 +67,11 @@
   // A tall panel with the fan's picture and name on top, then what to fill in, then one button.
   // Their name is only asked for when there isn't one that works. `inside` makes the middle and is given
   // a way to set the note and switch the button on. `send` does the work. Without it there is no button.
-  function fill(e, title, { label, seen, inside, send, under, extra, sub, last }) {
+  // Someone without a name and email here gives those first, once.
+  function fill(e, title, all) {
+    const from = e.currentTarget, { label, seen, inside, send, under, extra, sub, last } = all, again = () => fill({ currentTarget: from }, title, all);
+    if (send && !signedUp()) return askSheet(from, { title: "First, sign up", button: "Next", then: again });
+    $("panel").classList.remove("short");
     const known = data?.name || store.get("name", ""), body = $("pbody"), wrong = p("", "wrong"), note = p("");
     const input = Object.assign(make("input"), { value: known, maxLength: 20, autocomplete: "given-name", name: "given-name" });
     const ask = fields(bare("First name", input));
@@ -79,6 +83,7 @@
         await send(input.value); store.set("name", input.value.trim());
         sheet.close(true); drawAll(); $(under).querySelector(".main")?.focus({ preventScroll: true });
       } catch (e) {
+        if (e.need) { store.set("fan", false); busy = false; $("panel").removeAttribute("aria-busy"); return again(); } // removed on another device
         wrong.textContent = e.message;
         if (/first name/i.test(e.message)) { ask.hidden = false; input.focus(); }
       }
@@ -91,7 +96,7 @@
     ask.hidden = !!known || !go; note.setAttribute("role", "status"); wrong.setAttribute("role", "alert");
     body.replaceChildren(ask, ...inside(mark)); if (go) foot.append(note, go);
     $("pfoot").hidden = !go && !last; $("pfoot").replaceChildren(...(go ? [wrong, p(`${seen} 13+`, "small"), foot] : last ? [last] : []));
-    sheet.open(e.currentTarget); body.scrollTop = 0; head.focus({ preventScroll: true });
+    sheet.open(from); body.scrollTop = 0; head.focus({ preventScroll: true });
   }
   // Rows with a tick, 15 at a time, and a search that looks through all of them, showing or not.
   // "More" adds to the same list.
@@ -293,7 +298,8 @@
       const enter = first => call("join", { id: look.id, first }).then(() => { look = null; });
       return [`Join ${look.name}?`, block(look.votes, look.votes === 1 ? "vote this week" : "votes this week"), back(`Backing ${look.artist}`), crowd(look),
         p(`Your votes for their songs count for the crew.${c ? ` You'll leave ${c.name}.` : ""} ${SEEN} 13+`, "small"),
-        acts(button("Join", e => data.name ? drawCrew.after(() => enter()) : fill(e, `Join ${look.name}`, { label: "Join", seen: SEEN, under: "crew", send: enter, inside: mark => { mark("", true); return []; } }), { main: true }),
+        acts(button("Join", e => !signedUp() ? askSheet(e.currentTarget, { title: `Join ${look.name}`, button: "Join", then: () => { sheet.close(true); drawCrew.after(() => enter(store.get("name", ""))); } })
+          : data.name ? drawCrew.after(() => enter()) : fill(e, `Join ${look.name}`, { label: "Join", seen: SEEN, under: "crew", send: enter, inside: mark => { mark("", true); return []; } }), { main: true }),
           button("Not now", () => { look = null; drawCrew(); }))];
     }
     if (c) return [c.name, block(c.votes, c.votes === 1 ? "vote this week" : "votes this week"), back(`Backing ${c.artist}`), crowd(c),

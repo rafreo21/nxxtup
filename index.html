@@ -97,37 +97,7 @@
     </div>
     <div id="after">
       <!-- Appears before a first vote or Spotlight pick, here or beside what was tapped. -->
-      <div id="ask" class="card" hidden>
-        <form id="join" class="join" novalidate>
-          <h3 id="joinTitle" tabindex="-1"></h3>
-          <p id="joinWhy"></p>
-          <div class="fields">
-            <label>First name<input id="joinName" name="given-name" autocomplete="given-name" maxlength="40"></label>
-            <label>Email<input id="joinEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254"></label>
-          </div>
-          <label class="tick"><input id="joinYes" type="checkbox"><span>Email me when my song moves, the Top 10 is out or a friend beats me.</span></label>
-          <label class="tick"><input id="joinOffers" type="checkbox"><span>I'm 18 or over. Email me gigs and offers from artists I vote for.</span></label>
-          <div id="joinWhere" class="fields" hidden><label>Your city, if you like<input id="joinCity" name="city" autocomplete="address-level2" list="cities" maxlength="40"></label><datalist id="cities"></datalist></div>
-          <p id="joinError" class="wrong" role="alert"></p>
-          <div class="cardacts">
-            <button type="submit" class="main">Vote</button>
-            <button id="joinNot" type="button">Not now</button>
-          </div>
-          <p class="small">13 or over. Two emails a week at most. <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>. On another device already? <a href="profile.html#code">Use a code</a></p>
-        </form>
-        <!-- Only once email codes are switched on. See api/_code.js. -->
-        <form id="prove" class="join" novalidate hidden>
-          <h3 id="proveTitle" tabindex="-1">Check your email</h3>
-          <p id="proveWhy"></p>
-          <div class="fields"><label>Code<input id="proveCode" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label></div>
-          <p id="proveError" class="wrong" role="alert"></p>
-          <div class="cardacts">
-            <button type="submit" class="main"></button>
-            <button id="proveAgain" type="button">Send again</button>
-            <button id="proveBack" type="button">Change email</button>
-          </div>
-        </form>
-      </div>
+      <div id="ask" class="card" hidden></div>
       <!-- Appears once a vote has been counted, here or under the song that got it. -->
       <div id="card" class="card" hidden>
         <img id="art" alt="" width="104" height="130">
@@ -217,6 +187,7 @@
 <script src="credited.js"></script>
 <script src="cities.js"></script>
 <script src="send.js"></script>
+<script src="join.js"></script>
 <script src="app.js"></script>
 <script src="sheet.js"></script>
 <script src="social.js"></script>

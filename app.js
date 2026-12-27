@@ -78,6 +78,7 @@ function openChannel() {
   document.querySelector("meta[name=theme-color]").content = "#f7b500";
   scrollTo(0, 0);
   $("where").focus({ preventScroll: true });
+  setTimeout(nudge, 600); // once the picture has opened up
 }
 
 // ---- Pages: the four boxes, or one show. The browser's back button works too.
@@ -588,7 +589,7 @@ async function loadVotes() {
   try { if (!await callVotes()) return; } catch { return; } // without it, our own order stays
   // The chart waits while someone is looking at the card in it.
   if ((inOrder.join() !== before || TEN.map(v => v.id).join() !== ranking().slice(0, 10).join()) && !$("ten").contains($("card"))) rankSongs();
-  draw();
+  draw(); nudge();
 }
 // Links to our own pages stay inside the app, where there are no tabs.
 if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) document.querySelectorAll('a[target="_blank"][href^="privacy"]').forEach(a => a.removeAttribute("target"));
@@ -752,22 +753,19 @@ $("cardClose").addEventListener("click", hideCard);
 // ---- Name and email: needed before a vote or a Spotlight pick, never at the door, and only once in each
 // browser. Agreeing to emails is a separate tick and a free choice.
 const askBox = $("ask"); // kept here, because a redraw can lift it off the page for a moment
-let asking = null, proving = null, held = 0, welcome = "";
+let asking = null, held = 0, welcome = "";
 const signedUp = () => store.get("fan", false);
 const typing = () => askBox.contains(document.activeElement) ? document.activeElement : null;
+const waitingVotes = () => held ? `Your ${held === 1 ? "earlier vote counts" : `${held} earlier votes count`} once this is in.` : "";
+const showJoin = joinForm({ box: askBox, voter: () => voter, done: signedNow, close: () => stopAsking() });
 // `key` is the song or artist, `place` finds where the question sits and `then` is what was tapped.
 function askFor({ key, title, button, place, then }) {
   if (asking?.key === key) return stopAsking(); // a second tap on the same thing changes your mind
   hideCard();
   asking = { key, place, then };
-  $("joinTitle").textContent = title; $("join").querySelector("[type=submit]").textContent = button;
-  $("joinWhy").textContent = held ? `Add your name and email once. Your ${held === 1 ? "earlier vote counts" : `${held} earlier votes count`} again too.` : "Add your name and email once, then vote as much as you like.";
-  $("joinName").value ||= store.get("name", "");
-  $("joinError").textContent = "";
-  $("join").hidden = !!proving; $("prove").hidden = !proving;
-  if (proving) $("prove").querySelector("[type=submit]").textContent = button;
+  const heading = showJoin({ title, button, why: waitingVotes(), name: store.get("name", "") });
   askBox.hidden = false; placeAsk();
-  $(proving ? "proveTitle" : "joinTitle").focus({ preventScroll: true });
+  heading.focus({ preventScroll: true });
   askBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 function askSong(v, row) {
@@ -778,6 +776,20 @@ function askSong(v, row) {
     setVote(v, "keep", row);
   } });
 }
+// The same question in the panel, for battles, crews and people who gave a name but no email. `from` is what was tapped.
+function askSheet(from, { title, why = waitingVotes(), button, then }) {
+  if (asking) stopAsking();
+  asking = { key: {}, sheet: true, place: () => $("pbody"), then };
+  showJoin({ title, button, why, name: store.get("name", ""), bare: true });
+  $("pbody").replaceChildren(askBox); askBox.hidden = false;
+  shortSheet(from, title);
+}
+function shortSheet(from, title) {
+  $("whose").replaceChildren(Object.assign(document.createElement("h2"), { id: "ptitle", tabIndex: -1, textContent: title }));
+  $("pfoot").hidden = true; $("panel").classList.add("short");
+  sheet.open(from); $("ptitle").focus({ preventScroll: true });
+}
+$("panel").addEventListener("close", () => { if (asking?.sheet && !$("panel").open) stopAsking(); });
 // The lists redraw when a song ends. The question stays with its song, or moves under the video if that song has left.
 function placeAsk(field) {
   if (!asking) return;
@@ -786,77 +798,81 @@ function placeAsk(field) {
   if (field && field !== document.activeElement) field.focus({ preventScroll: true });
 }
 function stopAsking() { asking = null; askBox.hidden = true; $("after").prepend(askBox); }
-askBox.addEventListener("keydown", e => { if (e.key === "Escape") stopAsking(); });
-$("joinNot").addEventListener("click", stopAsking);
-const sendFan = body => fetch("api/fans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ voter, ...body }) });
-$("join").addEventListener("submit", async e => {
-  e.preventDefault();
-  const name = $("joinName").value.trim(), email = $("joinEmail"), go = $("join").querySelector("[type=submit]");
-  const say = wrong => {
-    for (const id of ["joinName", "joinEmail"]) $(id).toggleAttribute("aria-invalid", wrong?.[0] === id);
-    $("joinError").textContent = wrong ? wrong[1] : "";
-    if (wrong?.[0]) $(wrong[0]).focus();
-    return !!wrong;
-  };
-  if (go.disabled || say(!name ? ["joinName", "Add your first name."]
-    : !email.value.trim() || !email.checkValidity() ? ["joinEmail", "Check your email address. It should look like name@example.com."] : null)) return;
-  const mine = { name, email: email.value.trim(), yes: $("joinYes").checked, offers: $("joinOffers").checked, city: $("joinCity").value.trim() };
-  go.disabled = true;
-  try {
-    const res = await sendFan(mine), answer = await res.json().catch(() => ({}));
-    if (!res.ok) return say([{ name: "joinName", email: "joinEmail", city: "joinCity" }[answer.field], answer.error || "That did not go through. Try again."]);
-    if (answer.code) proveIt(mine); else signedNow(mine, answer);
-  } catch { say([null, "That did not go through. Try again."]); } finally { go.disabled = false; }
-});
+askBox.addEventListener("keydown", e => { if (e.key === "Escape" && !asking?.sheet) stopAsking(); });
 // The name and email are in, so what was tapped goes ahead.
 function signedNow({ name, yes, offers }, { pick }) {
-  store.set("fan", true); changes++; // an answer from before this is out of date
+  store.set("fan", true); store.drop("left"); changes++; // an answer from before this is out of date
+  nudgedNow();
   if (pick) store.set("spotpick", pick);
-  $("join").reset(); $("joinWhere").hidden = true; proving = null;
   // The same name is used on their page and in battles, so they never type it twice.
-  if (!store.get("name", "")) {
-    const first = name.slice(0, 20).trim(); store.set("name", first);
-    fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: "profile", name: first, voter }) }).catch(() => {});
-  }
-  welcome = `You're in, ${name}.${yes || offers ? " Emails start soon." : ""}`;
-  const then = asking?.then, picking = !!asking?.key.key; // artists have a key, songs do not
+  const first = name.slice(0, 20).trim(); store.set("name", first);
+  const named = saveMe({ name: first }).catch(() => {});
+  const { then, sheet: inSheet, key } = asking || {}, picking = !!key?.key; // artists have a key, songs do not
+  welcome = inSheet ? "" : `You're in, ${name}.${yes || offers ? " Emails start soon." : ""}`;
   stopAsking();
-  then?.();
+  then?.(named);
   // Earlier votes and an earlier pick count again too. What was just sent brings its own answer.
   if (!voting) loadVotes();
   if (!picking) callSpotlight().catch(() => {});
 }
-// The city only helps to pick gigs, so it is only asked for with that tick.
-$("joinOffers").addEventListener("change", e => { $("joinWhere").hidden = !e.target.checked; });
-$("cities").append(...window.CITIES.map(value => Object.assign(document.createElement("option"), { value })));
-// Second step, once email codes are on: the code proves the address is theirs.
-function proveIt(mine) {
-  proving = mine; $("join").hidden = true; $("prove").hidden = false;
-  $("prove").querySelector("[type=submit]").textContent = $("join").querySelector("[type=submit]").textContent;
-  $("proveWhy").textContent = `We sent six numbers to ${mine.email}. They work for 10 minutes.`;
-  $("proveCode").value = ""; $("proveError").textContent = ""; $("proveCode").focus({ preventScroll: true });
-  askBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+async function saveMe(what) {
+  const res = await fetch("api/social", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...what, do: what.name ? "profile" : "me", voter, ...thisDevice() }) });
+  const answer = await res.json();
+  if (!res.ok) throw new Error(answer.error);
+  return answer;
 }
-async function prove(extra) {
-  const buttons = $("prove").querySelectorAll("button"), mine = proving;
-  buttons.forEach(b => { b.disabled = true; }); $("proveError").textContent = "";
+
+// ---- One quiet question a visit, on the four boxes page, where there is no video to cover. A name without
+// an email comes first, every visit until it is there. A picture is asked for once, on a later visit.
+const nudgedNow = () => { try { sessionStorage.setItem("nxtup.nudged", today()); } catch {} };
+const mayNudge = () => page === "home" && document.body.classList.contains("open") && !document.hidden && !asking && !$("panel").open;
+let nudging = false;
+async function nudge() {
+  if (nudging || !sharing || voting || !mayNudge()) return;
+  try { if (sessionStorage.getItem("nxtup.nudged") === today()) return; } catch { return; }
+  if (!signedUp()) {
+    const name = store.get("name", "");
+    if (store.get("left", false) || (!name && !held)) return;
+    nudgedNow();
+    const waiting = held; // the answer to signing up sets it to none
+    return askSheet($("where"), {
+      title: "Add your email", button: "Add", why: waiting ? `Your ${waiting === 1 ? "vote is" : `${waiting} votes are`} waiting.` : "Then your votes count.",
+      then: () => thanks(`You're in, ${store.get("name", "")}`, waiting ? `Your ${waiting === 1 ? "vote counts" : `${waiting} votes count`} now.` : "")
+    });
+  }
+  if (store.get("pictured", false)) return;
+  nudging = true;
   try {
-    const res = await sendFan({ ...mine, ...extra }), answer = await res.json().catch(() => ({}));
-    if (proving !== mine) return;
-    if (!res.ok) { $("proveError").textContent = answer.error || "That did not go through. Try again."; $("proveCode").select(); }
-    else if (answer.code) { proveIt(mine); $("proveWhy").textContent = `We sent a new code to ${mine.email}. Only the newest one works.`; }
-    else signedNow(mine, answer);
-  } catch { $("proveError").textContent = "That did not go through. Try again."; } finally { buttons.forEach(b => { b.disabled = false; }); }
+    const me = await saveMe({});
+    if (me.out) return signOut();
+    if (me.photo) return store.set("pictured", true);
+    if (me.signed && mayNudge()) { nudgedNow(); store.set("pictured", true); askPicture(me.name || store.get("name", "")); }
+  } catch {} finally { nudging = false; } // the next visit tries again
 }
-$("prove").addEventListener("submit", e => {
-  e.preventDefault();
-  const code = $("proveCode").value.replace(/\D/g, "");
-  if (!proving || $("prove").querySelector("[type=submit]").disabled) return;
-  if (code.length !== 6) { $("proveError").textContent = "The code has six numbers."; $("proveCode").focus(); return; }
-  prove({ code });
-});
-$("proveAgain").addEventListener("click", () => prove());
-$("proveBack").addEventListener("click", () => { proving = null; $("prove").hidden = true; $("join").hidden = false; $("joinEmail").focus({ preventScroll: true }); });
+function thanks(title, text) {
+  const words = Object.assign(document.createElement("p"), { textContent: text }), ok = Object.assign(document.createElement("button"), { type: "button", className: "main wide", textContent: "Done" });
+  ok.addEventListener("click", () => sheet.close());
+  $("pbody").replaceChildren(...(text ? [words] : []), ok); shortSheet($("where"), title);
+}
+function askPicture(name) {
+  const form = document.createElement("div"); form.className = "addpic";
+  form.innerHTML = '<span class="mug" aria-hidden="true"></span><p>Friends see it in battles and crews.</p><p class="wrong" role="alert"></p><label class="main wide"><svg class="ic" aria-hidden="true"><use href="#i-you"/></svg><span>Choose a picture</span><input type="file" accept="image/*"></label>';
+  const [mug, , wrong, label] = form.children, input = label.querySelector("input");
+  mug.textContent = [...(name || "?")][0].toUpperCase();
+  input.addEventListener("change", async () => {
+    const file = input.files[0]; input.value = "";
+    if (!file || input.disabled) return;
+    input.disabled = true; wrong.textContent = ""; form.setAttribute("aria-busy", "true");
+    try {
+      const photo = await cutPicture(file);
+      await saveMe({ name, photo });
+      thanks("Looking good", "");
+      $("pbody").prepend(mug); mug.replaceChildren(Object.assign(new Image(), { src: photo, alt: "Your picture" }));
+    } catch (e) { wrong.textContent = e.message; }
+    input.disabled = false; form.removeAttribute("aria-busy");
+  });
+  $("pbody").replaceChildren(form); shortSheet($("where"), "Add your picture");
+}
 
 // ---- Votes and sharing
 function vote(kind) {

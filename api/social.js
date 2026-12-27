@@ -26,6 +26,10 @@ async function likes(voter) {
   const { rows } = await db().query("select song from nxtup.votes join nxtup.signed using (voter) where voter = $1 group by song order by max(created_at) desc limit 100", [voter]);
   return rows.map(r => r.song).filter(s => songs.has(s));
 }
+// A name always comes with an email. fans.js takes both. Without them nobody can start or join anything.
+async function needFan(voter) {
+  if (!await one("select 1 from nxtup.signed where voter = $1", [voter])) throw Object.assign(new Error("Add your name and email first."), { status: 403, need: "email" });
+}
 async function saveName(voter, given) {
   const first = typeof given === "string" ? given.trim() : "";
   if (!FIRST.test(first)) refuse("Use letters only for your first name, up to 20.");
@@ -90,7 +94,7 @@ async function mine(me) {
     join nxtup.reached r using (week, song) where v.voter = $1 and v.early and r.at > v.created_at order by r.at desc limit 20`, [me]);
   const mine = await one("select crew from nxtup.members where voter = $1", [me]);
   return {
-    ...await person(me), likes: await likes(me), battles: await Promise.all(battles.map(b => battle(b, me))),
+    ...await person(me), signed: !!await one("select 1 from nxtup.signed where voter = $1", [me]), likes: await likes(me), battles: await Promise.all(battles.map(b => battle(b, me))),
     crew: mine ? await crew(mine.crew, me) : null, called: called.filter(c => songs.has(c.song))
   };
 }
@@ -98,6 +102,7 @@ async function mine(me) {
 const JOBS = {
   me: () => ({}),
   async profile({ name, photo }, me) {
+    if (photo !== null || name !== undefined) await needFan(me); // a picture can always come down
     if (name !== undefined) await saveName(me, name);
     if (photo !== undefined) {
       if (photo && !(await person(me)).name) refuse("Add your first name first.");
@@ -105,7 +110,7 @@ const JOBS = {
     }
   },
   async challenge({ name, songs }, me) {
-    three(songs); await saveName(me, name);
+    three(songs); await needFan(me); await saveName(me, name);
     const { n } = await one("select count(*)::int as n from nxtup.battles where a = $1 and b is null", [me]);
     if (n >= 10) refuse("You have ten links nobody has opened yet. Send one of those first.");
     const id = newId();
@@ -114,7 +119,7 @@ const JOBS = {
   },
   async battle({ id }, me) { const b = await find(id); return { battle: b ? await battle(b, me) : { state: "gone" } }; },
   async take({ id, name: first, songs }, me) {
-    three(songs); await saveName(me, first);
+    three(songs); await needFan(me); await saveName(me, first);
     // From Sunday it runs for the next full week. Otherwise it would be over within hours.
     const week = name(weekStart(new Date(Date.now() + DAY)));
     const { rowCount } = await db().query("update nxtup.battles set b = $2, b_songs = $3, week = $4 where id = $1 and b is null and a <> $2", [String(id), me, songs, week]);
@@ -122,6 +127,7 @@ const JOBS = {
     return { id };
   },
   async start({ name, artist, first }, me) {
+    await needFan(me);
     const called = typeof name === "string" ? name.trim() : "";
     if (!GROUP.test(called)) refuse("Use letters and numbers for the crew name, up to 30.");
     if (!artists.has(artist)) refuse("Choose an artist from the list.");
@@ -132,6 +138,7 @@ const JOBS = {
   },
   async crew({ id }, me) { return { invite: await crew(String(id), me) }; },
   async join({ id, first }, me) {
+    await needFan(me);
     if (!await one("select id from nxtup.crews where id = $1", [String(id)])) refuse("That crew has gone.", 404);
     await join(me, String(id), first);
   },
@@ -197,7 +204,7 @@ module.exports = async (req, res) => {
     const known = body.about && !extra?.out && body.do !== "forget" ? { devices: await devices.list(me, body.device) } : {};
     res.status(200).json({ ...await mine(me), ...known, ...extra });
   } catch (e) {
-    if (e.status) return res.status(e.status).json({ error: e.message });
+    if (e.status) return res.status(e.status).json({ error: e.message, need: e.need });
     console.error("Social failed:", e.code || e.name, e.message);
     res.status(502).json({ error: "That did not go through. Try again." });
   }

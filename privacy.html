@@ -50,6 +50,7 @@
   <p>We do not sell your details or give them to advertisers.</p>
 
   <h2>Where it is kept</h2>
+  <p>We send two emails a week at most.</p>
   <p>In a database in London, run by Supabase. Vercel runs the website and Upstash holds a backup. Some of them may handle details outside the UK. We will name the company that sends the emails here before we send any.</p>
 
   <h2>How long</h2>
@@ -106,7 +107,7 @@ document.getElementById("remove").addEventListener("click", async e => {
   try {
     const send = async (to, body) => { const res = await fetch("api/" + to, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); if (!res.ok) throw 0; };
     await send("fans", { remove: true, voter }); await send("social", { do: "forget", voter });
-    try { localStorage.removeItem("nxtup.fan"); localStorage.removeItem("nxtup.name"); for (const k of ["places", "seen", "unsent", "arrived", "linked", "device", "told"]) localStorage.removeItem("nxtup." + k); window.carry?.(); } catch {}
+    try { localStorage.removeItem("nxtup.fan"); localStorage.removeItem("nxtup.name"); localStorage.setItem("nxtup.left", "true"); for (const k of ["places", "seen", "unsent", "pictured", "arrived", "linked", "device", "told"]) localStorage.removeItem("nxtup." + k); window.carry?.(); } catch {}
     say.textContent = "Done. Your details are removed, and you will get no emails. Backup copies go within 30 days.";
   } catch { say.textContent = "That did not work. Try again, or write to us."; b.disabled = false; }
 });
