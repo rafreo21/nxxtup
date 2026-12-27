@@ -544,11 +544,11 @@ html:has(#panel[open]){overflow:hidden}
 #panel.short .pbody{padding:18px 20px calc(20px + env(safe-area-inset-bottom))}
 .signup{max-width:420px;margin-top:18px}
 /* A record, half on the yellow, with their picture as its label. */
-#panel.short .pbody:has(.disc){padding-top:0;background:linear-gradient(var(--y) 118px,transparent 0)}
+#panel.short .pbody:has(.record){padding-top:0;background:linear-gradient(var(--y) 118px,transparent 0)}
 #panel.short .ptop:not(:has(.shape)){min-height:0}
-.disc{position:relative;display:grid;place-items:center;width:216px;height:216px;margin:4px auto 22px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 6px,rgb(255 250 240/.16) 6px 7px),var(--k)}
-.disc .mug{width:124px;height:124px;border:6px solid var(--k);background:var(--y);color:var(--k);font-size:60px}
-label.disc{cursor:pointer}
+.record{position:relative;display:grid;place-items:center;width:216px;height:216px;margin:4px auto 22px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 6px,rgb(255 250 240/.16) 6px 7px),var(--k)}
+.record .mug{width:124px;height:124px;border:6px solid var(--k);background:var(--y);color:var(--k);font-size:60px}
+label.record{cursor:pointer}
 .badge{position:absolute;right:14px;bottom:14px;display:grid;place-items:center;width:52px;height:52px;border:4px solid var(--w);border-radius:50%;background:var(--y);color:var(--k)}
 .badge .ic{width:24px;height:24px;stroke-width:2}
 .turns{animation:turn 1.1s cubic-bezier(.2,.8,.2,1)}

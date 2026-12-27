@@ -861,7 +861,7 @@ function thanks(title, why) {
 // Their face goes on the label of a record.
 function askPicture(name) {
   const form = document.createElement("div"); form.className = "addpic";
-  form.innerHTML = `<label class="disc" for="newpic"><span class="mug" aria-hidden="true"></span><span class="badge">${CAMERA}</span></label><p class="wrong" role="alert"></p><label class="main wide">${CAMERA}<span>Choose a picture</span><input id="newpic" type="file" accept="image/*" aria-label="Choose a picture"></label>`;
+  form.innerHTML = `<label class="record" for="newpic"><span class="mug" aria-hidden="true"></span><span class="badge">${CAMERA}</span></label><p class="wrong" role="alert"></p><label class="main wide">${CAMERA}<span>Choose a picture</span><input id="newpic" type="file" accept="image/*" aria-label="Choose a picture"></label>`;
   const [disc, wrong, label] = form.children, mug = disc.firstChild, input = label.querySelector("input");
   mug.textContent = [...(name || "?")][0].toUpperCase();
   input.addEventListener("change", async () => {
@@ -874,7 +874,7 @@ function askPicture(name) {
       thanks("Looking good");
       $("whose").querySelector(".shape").remove();
       mug.replaceChildren(Object.assign(new Image(), { src: photo, alt: "Your picture" }));
-      const done = Object.assign(document.createElement("div"), { className: "disc turns" }); done.append(mug); $("pbody").prepend(done);
+      const done = Object.assign(document.createElement("div"), { className: "record turns" }); done.append(mug); $("pbody").prepend(done);
     } catch (e) { wrong.textContent = e.message; }
     input.disabled = false; form.removeAttribute("aria-busy");
   });
