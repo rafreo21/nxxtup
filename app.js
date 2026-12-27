@@ -122,8 +122,9 @@ function draw() {
   $("show").textContent = tag || ""; $("show").hidden = !tag;
   $("open").disabled = !ready;
   // Someone with a shared link goes straight to that video. Everyone else picks a show.
+  const see = { battle: "See battles", crew: "See crews" }[params.get("see")]; // from the profile page
   const invite = params.has("battle") ? "Take the battle" : params.has("crew") ? "See the crew" : "";
-  $("openLabel").textContent = !ready ? "Loading" : invite || (shared ? `Play ${shared.title}` : "Switch on");
+  $("openLabel").textContent = !ready ? "Loading" : invite || see || (shared ? `Play ${shared.title}` : "Switch on");
   $("first").textContent = invite ? "A friend invited you" : shared ? shared.artist : "";
   document.title = started && page !== "home" ? `${current.title} by ${current.artist} | Nxxtup` : "Nxxtup: nonstop Afrobeats videos";
   $("main").disabled = !ready;
@@ -906,7 +907,7 @@ function start() {
   countVisit();
   if (still || document.body.classList.contains("open")) openChannel();
   else { document.body.classList.add("warming"); setTimeout(openChannel, 260); }
-  if (params.has("battle") || params.has("crew")) return openShow("countdown");
+  if (params.has("battle") || params.has("crew") || ["battle", "crew"].includes(params.get("see"))) return openShow("countdown");
   if (!shared) return;
   // A friend's vote opens on the chart, where you can vote too. Any other shared link just plays.
   const voted = params.has("vote");

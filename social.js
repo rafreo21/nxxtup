@@ -359,7 +359,8 @@
     } catch { return; } // the rest of the page works without it
     drawAll();
   }
-  document.body.classList.toggle("invited", !!(invited.battle || invited.crew));
-  if (invited.crew && !invited.battle) $("social").prepend($("crew"));
+  const see = params.get("see"); // from the profile page
+  document.body.classList.toggle("invited", !!(invited.battle || invited.crew || ["battle", "crew"].includes(see)));
+  if (see === "crew" || (invited.crew && !invited.battle)) $("social").prepend($("crew"));
   window.social = { refresh };
 })();
