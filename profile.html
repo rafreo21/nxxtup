@@ -39,10 +39,12 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
 .pass .sees{opacity:.8}
 /* The one way to change things: a link on the same line as the logo. */
 /* Inside the edit sheet */
-.pic1{display:flex;align-items:center;gap:14px;margin-bottom:16px}
-.pic1 .mug{width:72px;height:72px;font-size:32px}
-.pic1 .cardacts{margin:0!important}
-.pic1 button{min-height:44px}
+.pic1{position:relative;display:flex;width:max-content;margin-bottom:18px}
+.pic1 .mug{width:96px;height:96px;font-size:42px}
+.pic1 .avatar,.pic1 .avatar:hover:not(:disabled){display:block;min-height:0;padding:0;border:0;background:none;color:inherit}
+.pic1 .avatar:focus-visible{outline:3px solid var(--k);outline-offset:3px}
+.pic1 .pen{right:-4px;bottom:-2px;border-color:var(--w);background:var(--y)}
+.pic1 .menu{left:calc(100% + 14px);top:0}
 .edits h3{margin:22px 0 9px;font-size:18px;font-weight:850;letter-spacing:-.01em;line-height:1.2}
 .edits h3:focus{outline:0}
 .edits .line:has(+.small){margin-bottom:0}
@@ -310,11 +312,18 @@ function fillEdit() {
   // Picture
   const pic = el("div", "", "pic1"), say = (key, text) => { for (const k in inputs) inputs[k].toggleAttribute("aria-invalid", k === key); wrong.textContent = text || ""; if (key) inputs[key].focus(); };
   const drawPic = () => {
-    const has = !!me.photo, acts = el("div", "", "cardacts"), mug = el("span", me.photo ? "" : [...(me.name || "?")][0].toUpperCase(), "mug");
-    if (has) mug.append(Object.assign(new Image(), { src: me.photo, alt: "" }));
-    acts.append(tap(has ? "New picture" : "Add a picture", () => { choosing = true; $("file").click(); choosing = false; }));
-    if (has) acts.append(tap("Remove", async () => { await run(() => call("profile", { photo: null })); drawPic(); pic.querySelector("button").focus(); }));
-    pic.replaceChildren(mug, acts); pic.hidden = !mayAdd();
+    const b = el("button", "", "avatar can"), mug = el("span", me.photo ? "" : [...(me.name || "?")][0].toUpperCase(), "mug"), pen = el("span", "", "pen"), pick = () => { choosing = true; $("file").click(); choosing = false; };
+    b.type = "button"; b.title = me.photo ? "Change picture" : "Add a picture"; b.setAttribute("aria-label", b.title);
+    if (me.photo) mug.append(Object.assign(new Image(), { src: me.photo, alt: "" }));
+    pen.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-pen"/></svg>'; b.append(mug, pen); pic.replaceChildren(b); pic.hidden = !mayAdd();
+    if (!me.photo) { b.addEventListener("click", pick); return; }
+    // With a picture there, the pen offers a new one or taking it down, as on the page itself.
+    const choice = el("div", "", "menu"), show = on => { choice.hidden = !on; b.setAttribute("aria-expanded", on); };
+    choice.append(tap("New picture", () => { show(false); pick(); }), tap("Remove", async () => { show(false); await run(() => call("profile", { photo: null })); drawPic(); pic.querySelector("button").focus(); }));
+    pic.append(choice); show(false);
+    b.addEventListener("click", e => { show(choice.hidden); if (!choice.hidden && !e.detail) choice.querySelector("button").focus(); });
+    pic.onkeydown = e => { if (e.key === "Escape" && !choice.hidden) { e.preventDefault(); e.stopPropagation(); show(false); b.focus(); } };
+    form.onclick = e => { if (!pic.contains(e.target)) show(false); };
   };
   redraw = drawPic; drawPic();
   form.append(pic, line("name", ic('<circle cx="12" cy="8" r="4"/><path d="M4 20.5c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>'), "First name", { id: "newname", name: "given-name", autocomplete: "given-name", maxLength: 20, value: me.name || get("name", "") }), el("h3", "Socials"));
