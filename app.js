@@ -99,11 +99,13 @@ function goHome() {
   clearTimeout(waiting); clearTimeout(skipping); player?.pauseVideo?.(); notice("");
   setPage("home"); renew(); loadVotes(); callSpotlight().catch(() => {}); draw();
 }
+// Spotlight carries on like the other shows, but always with this week's artist, also after hearing a name from the vote.
+const theirs = v => SPOT.videos.includes(v?.id);
 function openShow(key, how = "push", start) {
   const s = SHOWS[key];
   setPage(key, how);
   if (s === spotlight) { if (show !== spotlight) fillSpotlight(); loadPhotos(); }
-  if (s === show && started && !start && !places[key]?.away) { player.playVideo(); return draw(); }
+  if (s === show && started && !start && (s !== spotlight || theirs(current)) && !places[key]?.away) { player.playVideo(); return draw(); }
   if (s === countdown) { rankSongs(); window.social?.refresh(); }
   const stopped = !start && placeIn(key);
   if (stopped) return play(byId(stopped.id), "tap", s, stopped.t);
@@ -136,7 +138,7 @@ function draw() {
   $("keep").setAttribute("aria-pressed", vote === "keep");
   $("drop").setAttribute("aria-pressed", vote === "drop");
   $("keepLabel").textContent = vote === "keep" ? "Voted" : "Vote";
-  drawQueue(); drawMine(); placeAsk(field);
+  drawQueue(); drawMine(); drawArtist(); placeAsk(field);
   document.querySelectorAll("[data-show]").forEach(b => {
     b.disabled = !ready;
   });
@@ -269,6 +271,8 @@ async function callSpotlight(options) {
     if (show !== spotlight) fillSpotlight(); else spotlight.items = [...new Set([...spotlight.items, ...choices.map(a => byId(a.videos[0])).filter(Boolean)])];
     drawShows(); drawChoices(); draw();
     if (page === "spotlight") loadPhotos();
+    // Spotlight was opened before the server had said whose week it is, so it moves to the right artist.
+    if (page === "spotlight" && show === spotlight && !hearing && !theirs(current) && Date.now() - began < 20000) playArtist();
   }
   drawPoll();
 }
@@ -281,7 +285,7 @@ function drawChoices() {
     hear.type = vote.type = "button"; vote.dataset.key = a.key;
     hear.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Hear it';
     hear.setAttribute("aria-label", `Hear ${a.name}`);
-    hear.addEventListener("click", () => { play(byId(a.videos[0]), "tap", spotlight); scrollTo({ top: 0, behavior: "smooth" }); });
+    hear.addEventListener("click", () => { play(byId(a.videos[0]), "tap", spotlight); hearing = true; scrollTo({ top: 0, behavior: "smooth" }); });
     vote.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-keep"/></svg><span></span>';
     vote.addEventListener("click", () => pickNext(a));
     acts.append(vote, hear); li.append(link, words, acts); return li;
@@ -352,15 +356,29 @@ function drawPicks() {
   }));
 }
 
+let hearing = false, began = 0; // someone from the vote was chosen, and when the last tap on a song was
+// The button beside this week's artist. It plays them, or pauses them while they are on.
+function playArtist() {
+  if (show === spotlight && started && theirs(current)) return artistOn() ? player.pauseVideo() : player.playVideo();
+  fillSpotlight(); const at = placeIn("spotlight"), first = byId(at?.id) || spotlight.items.find(v => theirs(v) && playable(v));
+  if (first) play(first, "tap", spotlight, at?.t); else notice("You dropped all of their songs. Open Nonstop to bring some back.");
+}
+const artistOn = () => show === spotlight && started && theirs(current) && player.getPlayerState?.() !== YT.PlayerState.PAUSED;
+$("whoPlay").addEventListener("click", () => { playArtist(); if (artistOn()) scrollTo({ top: 0, behavior: "smooth" }); });
+function drawArtist() {
+  const on = artistOn();
+  $("whoPlay").disabled = !ready; $("whoLabel").textContent = on ? "Pause" : "Play"; $("whoIcon").setAttribute("href", on ? "#i-pause" : "#i-play");
+  $("whoPlay").setAttribute("aria-label", `${on ? "Pause" : "Play"} ${SPOT.name}`);
+}
 // `at` is the second to carry on from.
 function play(v, how, from = show, at = 0) {
   if (!show) resume = current;
   const ended = how === "auto" && show && !from?.items.includes(v) ? show : null;
   show = from?.items.includes(v) ? from : null;
   if (show && v === resume) { resume = null; stoppedAt("channel", null); } // seen in a show, so Nonstop moves on to a new one
-  if (ended) stoppedAt(keyOf(ended), null);
+  if (ended && !(ended === spotlight && placeIn("spotlight"))) stoppedAt(keyOf(ended), null);
   if ($("after").contains($("card"))) hideCard(); // it was about the song before
-  current = v; started = true; showing = false; startedAt = at; heard.set(v, ++plays); advancing = how === "auto";
+  current = v; started = true; showing = false; hearing = false; if (how === "tap") began = Date.now(); startedAt = at; heard.set(v, ++plays); advancing = how === "auto";
   setPage(keyOf(show), "replace");
   if (ended) $("said").textContent = "Now playing Nonstop.";
   notice("");
@@ -434,7 +452,7 @@ window.onYouTubeIframeAPIReady = () => {
           advancing = false;
           keepAwake(); draw(); moveBars();
         }
-        if (data === YT.PlayerState.PAUSED) { savePlace(); sync(); }
+        if (data === YT.PlayerState.PAUSED) { savePlace(); sync(); drawArtist(); }
         if (data === YT.PlayerState.PAUSED && left && Date.now() - left < 2000) cutOff = true;
         if (data === YT.PlayerState.ENDED) ended();
       },
@@ -460,6 +478,7 @@ window.onYouTubeIframeAPIReady = () => {
 const unsent = store.get("unsent", { seen: [], shows: [] });
 let returning = false, sending = null, startedAt = 0; // `startedAt`: the player can still report the song before
 function stoppedAt(key, v, t = 0) {
+  if (key === "spotlight" && v && !theirs(v)) return; // hearing a name from the vote leaves the artist's place alone
   places[key] = { ...(v && { id: v.id, t }), at: Date.now() };
   if (!unsent.shows.includes(key)) unsent.shows.push(key);
   store.set("places", places); store.set("unsent", unsent);
@@ -470,7 +489,7 @@ function savePlace() {
   if (places[key]?.id === current.id && places[key].t === t) return; // paused since, so another device may know better
   if (player.getDuration() - t >= 10) return stoppedAt(key, current, t);
   const v = following(); // as good as finished, so next time starts with the one after
-  stoppedAt(key, !show || show.items.includes(v) ? v : null);
+  stoppedAt(key, !show || show.items.includes(v) && (show !== spotlight || theirs(v)) ? v : null);
 }
 function begun() {
   const id = current.id;
@@ -480,7 +499,7 @@ function begun() {
 // Shows change, so a place in one lasts a week. Nonstop has no end to miss.
 function placeIn(key) {
   const p = places[key], v = byId(p?.id), s = SHOWS[key];
-  return v && playable(v) && (!s || s.items.includes(v) && Date.now() - p.at < 7 * 864e5) ? p : null;
+  return v && playable(v) && (s !== spotlight || theirs(v)) && (!s || s.items.includes(v) && Date.now() - p.at < 7 * 864e5) ? p : null;
 }
 function sync() {
   const me = quiet ? {} : thisDevice();

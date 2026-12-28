@@ -18,7 +18,9 @@
 <link rel="stylesheet" href="style.css">
 <style>
 body{background:var(--y)}
-main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
+main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px calc(8px + env(safe-area-inset-bottom))}
+#liked:empty{display:none}
+.code:empty{margin:0!important}
 .me header{min-height:60px;padding:0 0 14px;margin:0}
 .me section{margin-top:14px;padding:20px;background:var(--w);border-radius:8px}
 /* The top is a black pass. Their picture is the label of a record as wide as the pass. */
