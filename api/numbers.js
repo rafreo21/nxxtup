@@ -26,7 +26,7 @@ async function letIn(res) {
 async function everything() {
   // Everything counted, by day, week and month, newest first.
   const periods = {};
-  for (const [unit, most, uniques, back, split] of [["day", 92, "visits", "null::int", "day_n"], ["week", 52, "fans", "sum(back)::int", "week_n"], ["month", 24, "months", "sum(month_back)::int", "month_n"]]) {
+  for (const [unit, most, uniques, back, split] of [["day", 366, "visits", "null::int", "day_n"], ["week", 104, "fans", "sum(back)::int", "week_n"], ["month", 24, "months", "sum(month_back)::int", "month_n"]]) {
     const at = x => `date_trunc('${unit}', ${x})::date`, uk = x => at(`${x} at time zone 'Europe/London'`), cast = unit === "week" ? "week" : uk("created_at");
     const { rows } = await db().query(`with v as (select ${at("day")} as at, sum(${uniques})::int as visitors, sum(new)::int as new, ${back} as back from nxtup.visits group by 1),
       t as (select ${cast} as at, count(*)::int as votes from nxtup.counted group by 1),
@@ -81,7 +81,7 @@ async function everything() {
   const place = new Map(fans.flatMap((f, i) => f.voters.map(v => [v, i]))), guests = new Map();
   for (const v of [...votes].reverse()) if (!place.has(v.voter) && !guests.has(v.voter)) guests.set(v.voter, guests.size + 1);
   return {
-    now, today: ukDay(), periods, visits: Object.fromEntries(visits.map(v => [v.day, v.visits])), least: LEAST, hours: (await byHour(24 * 93)).map(h => [h.at, h.visitors]), hoursFrom: await began(), recent: await recent(2), reader: reader || null, watched, voted, since: SINCE,
+    now, today: ukDay(), periods, visits: Object.fromEntries(visits.map(v => [v.day, v.visits])), least: LEAST, hours: (await byHour(24 * 367)).map(h => [h.at, h.visitors, h.votes, h.signups, h.battles + h.crews]), hoursFrom: await began(), recent: await recent(2), reader: reader || null, watched, voted, since: SINCE,
     fans: fans.map(({ voters, ...f }) => f),
     votes: votes.map(v => ({ song: v.song, fan: place.get(v.voter) ?? null, guest: guests.get(v.voter) ?? null, now: v.week === now, at: v.at, counts: v.counts })),
     guests: guests.size,

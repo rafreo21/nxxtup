@@ -64,6 +64,20 @@ button.line:focus-visible{outline-offset:2px}
 /* Visitors */
 .pick{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:16px;font-weight:500}
 .pick button{width:44px;min-height:44px;padding:0}
+.pick .which{display:flex;align-items:center;gap:10px;width:auto;padding:5px 14px;line-height:1.25;text-align:left;font-weight:600}
+.cal .pick{justify-content:space-between}.cal .pick p{font-weight:750}
+.names,.days,.cal .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.names{margin-bottom:6px;font-size:14px}
+.days{margin-bottom:4px}
+.days button,.months button,.cal .wk{min-width:0;min-height:52px;padding:6px 0;border:2px solid transparent;border-radius:8px;background:none;color:inherit;font-size:16px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.days button,.months button{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cal small{display:block;min-height:17px;font-size:14px;font-weight:400}
+.cal .wk{width:100%;margin-bottom:4px}.cal .wk small{grid-column:1/-1}.cal .out{opacity:.6}
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.months button{min-height:64px}
+.cal button.nowbox{border-color:var(--k)}
+.cal button[aria-current]{background:var(--y);color:var(--k);font-weight:800}
+.cal :is(.days,.months) button:disabled,.cal .wk:disabled{opacity:.4}
+@media(hover:hover){.cal :is(.days,.months) button:hover:not(:disabled,[aria-current]),.cal .wk:hover:not(:disabled,[aria-current]){background:rgb(21 18 12/.09);color:inherit}}
 .pick p{margin:0!important;min-width:150px;text-align:center;line-height:1.25}
 .pick small{display:block;font-size:14px;font-weight:400;opacity:.75}
 .tilesin{display:grid;gap:12px}
@@ -111,7 +125,7 @@ button.line:focus-visible{outline-offset:2px}
 .split i{grid-column:1/-1;height:14px;min-width:3px;border-radius:0 4px 4px 0;background:var(--k)}
 .split li:first-child i{background:var(--y);box-shadow:inset 0 0 0 2px var(--k)}
 .split p{margin-top:12px;opacity:.75}
-.hourly>p{margin-top:2px}.hourly .cols+p{margin-top:10px;opacity:.75}.hourly .pile em{font-size:12px}
+.hourly>p{margin-top:2px}.hourly table{margin-top:14px;font-size:15px}.hourly td{padding:9px 0}.hourly table+p{margin-top:10px;opacity:.75}.hourly .pile em{font-size:12px}
 .linkish{min-height:44px;padding:0;border:0;background:none;color:inherit;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 #pbody pre+.main+p{margin-top:14px}
 .keys{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
@@ -412,6 +426,42 @@ function page(data) {
   const began = Object.keys(visits).sort()[0]; // the first day anything was counted
   let unit = Object.hasOwn(UNITS, store("adminUnit")) ? store("adminUnit") : "week", at = UNITS[unit].now;
   const land = new Intl.DisplayNames("en-GB", { type: "region" }), placeName = n => n === "ZZ" ? "Elsewhere" : n.includes("/") ? n.slice(3) : n === "GB" ? "UK" : land.of(n);
+  const DATES = "M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8";
+  // The day, week or month that a date falls in, never earlier than the first one counted.
+  const inUnit = (k, d) => {
+    const start = k === "month" ? d.slice(0, 8) + "01" : k === "week" ? earlier(d, (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7) : d, first = periods[k].at(-1)?.at || UNITS[k].now;
+    return start < first ? first : start;
+  };
+  // The calendar: tap a day, a whole week, or a month. Each one shows its visitors.
+  function calendar(first) {
+    const U = UNITS[unit], months = unit === "month", box = el("div", null, [], "cal"), got = new Map(periods[unit].map(x => [x.at, x.visitors]));
+    let page = months ? at.slice(0, 4) + "-01-01" : at.slice(0, 8) + "01";
+    const choose = d => { at = d; sheet.close(); drawVisitors(); weekly.querySelector(".which").focus({ preventScroll: true }); };
+    const cell = (d, text, inside) => {
+      const n = got.get(d) || 0, b = tap(text, () => choose(d)); b.append(...inside(n)); b.disabled = d < first || d > U.now;
+      b.setAttribute("aria-label", `${U.title(d)}${b.disabled ? "" : `, ${count(n, "visitor")}`}`); if (d === at) b.setAttribute("aria-current", "true"); if (d === U.now) b.classList.add("nowbox"); return b;
+    };
+    const many = n => [el("small", n ? String(n) : "")];
+    function show(keep) {
+      const by = months ? 12 : 1, turn = (n, label, d) => { const to = shift(page, n * by), b = tap(null, () => { page = to; show(label); }); b.append(icon(d)); b.setAttribute("aria-label", label); b.dataset.turn = label; b.disabled = n < 0 ? page <= first : to > today; return b; };
+      const what = months ? "year" : "month", top = el("div", null, [turn(-1, `Earlier ${what}`, LEFT), el("p", months ? page.slice(0, 4) : long(page, { month: "long", year: "numeric" })), turn(1, `Later ${what}`, RIGHT)], "pick");
+      top.children[1].setAttribute("aria-live", "polite");
+      if (months) box.replaceChildren(top, el("div", null, Array.from({ length: 12 }, (_, i) => shift(page, i)).map(d => cell(d, long(d, { month: "short" }), many)), "months"));
+      else {
+        const start = earlier(page, (new Date(page + "T00:00:00Z").getUTCDay() + 6) % 7), end = shift(page, 1), weeks = []; for (let d = start; d < end; d = earlier(d, -7)) weeks.push(d);
+        const days = d => Array.from({ length: 7 }, (_, i) => earlier(d, -i)), here = d => d.slice(0, 7) === page.slice(0, 7), num = d => String(+d.slice(8));
+        const names = el("div", null, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(t => el("span", t)), "names"); names.setAttribute("aria-hidden", "true");
+        box.replaceChildren(top, names, ...weeks.map(d => unit === "week"
+          ? cell(d, null, n => [...days(d).map(x => el("span", num(x), [], here(x) ? "" : "out")), el("small", n ? count(n, "visitor") : "")])
+          : el("div", null, days(d).map(x => here(x) ? cell(x, num(x), many) : el("span", null)), "days")));
+        for (const b of box.querySelectorAll(":scope > button")) b.classList.add("wk");
+      }
+      box.append(el("p", unit === "week" ? "Tap a week." : `The small number is visitors that ${unit}.`, [], "aside"));
+      if (at !== U.now) box.append(tap(unit === "day" ? "Today" : `This ${unit}`, () => choose(U.now), "linkish"));
+      if (keep) (box.querySelector(`[data-turn="${keep}"]:not(:disabled)`) || box.querySelector("button:not(:disabled)"))?.focus({ preventScroll: true });
+    }
+    show(); open(`Pick a ${unit}`, box);
+  }
   function drawVisitors() {
     const U = UNITS[unit], rows = periods[unit], all = rows.some(x => x.at === U.now) ? rows : [{ at: U.now }, ...rows];
     const get = d => ({ at: d, visitors: 0, new: 0, back: null, votes: 0, plays: 0, joined: 0, ...rows.find(x => x.at === d) });
@@ -419,9 +469,11 @@ function page(data) {
     const back = w.visitors - w.new, live = at === U.now;
     const move = (n, label, d) => { const to = U.step(at, n), b = tap(null, () => { at = to; drawVisitors(); }); b.append(icon(d)); b.setAttribute("aria-label", label); b.disabled = to < first || to > U.now; b.dataset.hold = label; return b; };
     const kinds = el("div", null, Object.entries(UNITS).map(([k, { tab }]) => {
-      const b = tap(tab, () => { unit = k; at = UNITS[k].now; store("adminUnit", k); drawVisitors(); }); b.dataset.hold = tab; if (k === unit) b.setAttribute("aria-current", "true"); return b;
+      const b = tap(tab, () => { at = inUnit(k, live ? today : at); unit = k; store("adminUnit", k); drawVisitors(); }); b.dataset.hold = tab; if (k === unit) b.setAttribute("aria-current", "true"); return b;
     }), "kinds");
-    const pick = el("div", null, [move(-1, `${U.tab} before`, LEFT), el("p", U.title(at), [el("small", live ? U.live : U.full)]), move(1, `${U.tab} after`, RIGHT)], "pick");
+    const which = tap(null, () => calendar(first), "which"); which.dataset.hold = "date"; which.setAttribute("aria-label", `${U.title(at)}. Pick another ${unit}`);
+    which.append(icon(DATES), el("span", U.title(at), [el("small", live ? U.live : U.full)]));
+    const pick = el("div", null, [move(-1, `${U.tab} before`, LEFT), which, move(1, `${U.tab} after`, RIGHT)], "pick");
 
     // Eight of them, sliding only when an older one is picked. New ones fill in from the left.
     const oldest = U.step(U.now, -7), start = first > oldest ? first : at < oldest ? at : oldest, slots = Array.from({ length: 8 }, (_, i) => U.step(start, i));
@@ -457,18 +509,24 @@ function page(data) {
       if (!later) { if (unit === "week") pile.append(el("em", String(n))); if (n) { const b = el("i", null); b.style.height = Math.max(3, n / top * 74) + "%"; pile.append(b); } col.title = `${day(d)}: ${count(n, "visit")}`; }
       return col;
     }), unit === "month" ? "cols many" : "cols")], "tile daily");
-    // A day shows its 24 hours, once they were being counted.
+    // A day also shows what happened in each hour, newest first. Visitors have a chart too, from when they were counted by hour.
     const from = hoursFrom && uk(hoursFrom, { year: "numeric", month: "2-digit", day: "2-digit" }).split("/").reverse().join("-");
-    if (unit === "day" && from && at >= from) {
-      const thisHour = +uk(new Date(), { hour: "2-digit", hourCycle: "h23" }), got = new Map(hours.filter(([h]) => h.startsWith(at)).map(([h, n]) => [+h.slice(11), n]));
-      const peak = Math.max(1, ...got.values()), clock = h => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
-      hourly = el("section", null, [el("h2", "Visitors by hour"),
-        ...(live ? [el("p", `${count(recent.visitors, "visitor")} since ${clock(+uk(recent.from, { hour: "2-digit", hourCycle: "h23" }))}`)] : []),
-        el("div", null, Array.from({ length: 24 }, (_, h) => {
-          const n = got.get(h) || 0, pile = el("span", null, [], "pile"), col = el("div", null, [pile, el("span", h % 6 ? "" : clock(h), [], "when")], live && h > thisHour ? "later" : "");
-          if (n) { const b = el("i", null); b.style.height = Math.max(3, n / peak * 74) + "%"; pile.append(el("em", String(n)), b); }
-          col.title = `${clock(h)}: ${count(n, "visitor")}`; return col;
-        }), "cols many"), ...(at === from ? [el("p", `Counted by hour from ${clock(+uk(hoursFrom, { hour: "2-digit", hourCycle: "h23" }))}.`)] : [])], "tile daily hourly");
+    const hourOf = d => +uk(d, { hour: "2-digit", hourCycle: "h23" }), clock = h => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+    const busy = unit === "day" && at > earlier(today, 366) ? hours.filter(([h]) => h.startsWith(at)) : [];
+    if (unit === "day") {
+      const got = new Map(busy.map(([h, n]) => [+h.slice(11), n])), peak = Math.max(1, ...got.values()), counted = from && at >= from;
+      const chart = () => el("div", null, Array.from({ length: 24 }, (_, h) => {
+        const n = got.get(h) || 0, pile = el("span", null, [], "pile"), col = el("div", null, [pile, el("span", h % 6 ? "" : clock(h), [], "when")], live && h > hourOf(new Date()) ? "later" : "");
+        if (n) { const b = el("i", null); b.style.height = Math.max(3, n / peak * 74) + "%"; pile.append(el("em", String(n)), b); }
+        col.title = `${clock(h)}: ${count(n, "visitor")}`; return col;
+      }), "cols many");
+      // An hour from before the count began shows a dash, not a nought.
+      const visitorsAt = (h, n) => counted && (at > from || +h.slice(11) >= hourOf(hoursFrom)) ? n : "–";
+      const rows = busy.map(([h, n, ...rest]) => el("tr", null, [clock(+h.slice(11)), visitorsAt(h, n), ...rest].map(t => el("td", String(t)))));
+      hourly = el("section", null, [el("h2", "By hour"),
+        ...(live && counted ? [el("p", `${count(recent.visitors, "visitor")} since ${clock(hourOf(recent.from))}`)] : []), ...(counted ? [chart()] : []),
+        rows.length ? el("table", null, [el("thead", null, [el("tr", null, ["UK time", "Visitors", "Votes", "Sign-ups", "Joins"].map(t => el("th", t)))]), el("tbody", null, rows)]) : el("p", live ? "Nothing yet today." : "Nothing that day."),
+        ...(busy.length && at === (from || today) ? [el("p", from ? `Visitors counted by hour from ${clock(hourOf(hoursFrom))}.` : "Visitors by hour start with the next one.")] : [])], "tile daily hourly");
     }
     const best = (title, x, word, nothing) => el("div", null, [el("h2", title), ...(x ? [el("strong", song(x[0]).title), el("p", `${song(x[0]).artist}${song(x[0]).artist ? ", " : ""}${count(+x[1], word)}`)] : [el("p", nothing)])]);
     const tops = el("section", null, [best("Most voted", w.voted, "vote", "No votes."), best("Most watched", w.watched, "time", "Nothing watched.")], U.days || hourly ? "tile tops" : "tile tops across");
