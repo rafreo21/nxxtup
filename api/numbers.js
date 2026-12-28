@@ -10,6 +10,8 @@ const tooMany = require("./_limit.js");
 const KEY = "049d9df1c6639ef5faad21ad7c7cb5944a4288f8a2a91a00b177b06ea812d50d";
 // The privacy page has said since then that we see how active a fan is, so nothing older is shown.
 const SINCE = "2026-12-26T19:14:00Z";
+// The same for who joined which battle or crew. Older ones show only how many people joined.
+const LINKS = "2026-12-28T10:18:00Z";
 const DAYS = 30, COOKIE = "nxtup_admin", PATH = "Path=/api/numbers; HttpOnly; Secure; SameSite=Strict";
 const sha = text => createHash("sha256").update(text).digest("hex");
 const slow = (password, salt) => new Promise((yes, no) => scrypt(password.normalize("NFKC"), salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, out) => e ? no(e) : yes(out)));
@@ -65,6 +67,14 @@ async function everything() {
   // Votes that count, and the ones waiting for a name and email.
   const { rows: votes } = await db().query(`select song, voter, week::text, created_at as at, true as counts from nxtup.counted
     union all select song, voter, week::text, created_at, false from nxtup.votes v where not exists (select from nxtup.fans f where f.voter = v.voter) order by at desc, song`);
+  // Every battle link and crew, with how often its link was opened and who joined.
+  const { rows: links } = await db().query(`select 'battle' as kind, b.id, b.created_at as made, b.opens, b.a as by, null as title, null as artist,
+      coalesce((select json_agg(json_build_object('voter', j.b, 'at', j.created_at) order by j.created_at desc) from nxtup.battles j where j.b is not null and (j.id = b.id or j.link = b.id)), '[]') as joined
+      from nxtup.battles b where b.link is null
+    union all select 'crew', c.id, c.created_at, c.opens, null, c.name, c.artist,
+      coalesce((select json_agg(json_build_object('voter', m.voter, 'at', m.joined_at) order by m.joined_at desc) from nxtup.members m where m.crew = c.id), '[]')
+      from nxtup.crews c order by made desc limit 500`);
+  const told = at => new Date(at) >= new Date(LINKS);
   // A fan's scrambled code stays here. The page only needs to know which votes belong together.
   const place = new Map(fans.flatMap((f, i) => f.voters.map(v => [v, i]))), guests = new Map();
   for (const v of [...votes].reverse()) if (!place.has(v.voter) && !guests.has(v.voter)) guests.set(v.voter, guests.size + 1);
@@ -72,7 +82,9 @@ async function everything() {
     now, today: ukDay(), periods, visits: Object.fromEntries(visits.map(v => [v.day, v.visits])), least: LEAST, watched, voted, since: SINCE,
     fans: fans.map(({ voters, ...f }) => f),
     votes: votes.map(v => ({ song: v.song, fan: place.get(v.voter) ?? null, guest: guests.get(v.voter) ?? null, now: v.week === now, at: v.at, counts: v.counts })),
-    guests: guests.size
+    guests: guests.size,
+    links: links.map(l => ({ kind: l.kind, made: l.made, opens: l.opens, artist: l.artist, title: told(l.made) ? l.title : null, by: l.by && told(l.made) ? place.get(l.by) ?? null : null,
+      total: l.joined.length, joined: l.joined.filter(j => told(j.at)).map(j => ({ fan: place.get(j.voter) ?? null, at: j.at })) }))
   };
 }
 

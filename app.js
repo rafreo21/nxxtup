@@ -907,7 +907,7 @@ function start() {
   countVisit();
   if (still || document.body.classList.contains("open")) openChannel();
   else { document.body.classList.add("warming"); setTimeout(openChannel, 260); }
-  if (params.has("battle") || params.has("crew")) return openShow("countdown");
+  if (params.has("battle") || params.has("crew")) { standBy(); return window.social?.refresh(); }
   if (!shared) return;
   // A friend's vote opens on the chart, where you can vote too. Any other shared link just plays.
   const voted = params.has("vote");
@@ -960,11 +960,15 @@ $("back").addEventListener("click", () => history.back());
 document.querySelector(".logo").addEventListener("click", e => { e.preventDefault(); if (page !== "home") history.back(); });
 addEventListener("popstate", e => e.state?.page && e.state.page !== "home" ? openShow(e.state.page, null) : goHome());
 history.replaceState({ page: "home" }, "", location.pathname + location.search);
+// The Top 10 with nothing playing until they press Play, for those who came to a battle or crew.
+function standBy() {
+  setPage("countdown", "push"); rankSongs();
+  show = countdown; current = countdown.items.find(playable) || current; draw();
+}
 // From the battle or crew on the profile page: straight to the Top 10, with no start screen. Nothing plays until
 // they press Play, because they came to look. social.js opens the sheet.
 if (direct) {
-  openChannel(); countVisit(); setPage("countdown", "push"); rankSongs();
-  show = countdown; current = countdown.items.find(playable) || current;
+  openChannel(); countVisit(); standBy();
 }
 
 drawPicks(); drawShows(); draw(); loadVotes(); sync(); callSpotlight().catch(() => {});

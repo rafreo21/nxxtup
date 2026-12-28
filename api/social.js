@@ -59,16 +59,21 @@ async function savePhoto(voter, photo) {
 // ---- Battles. No. 1 is worth 10 points, down to 1 for No. 10.
 async function battle(b, me) {
   const now = thisWeek(), mine = b.a === me;
-  if (!mine && b.b !== me) return b.b ? { id: b.id, state: "taken" } : { id: b.id, state: "invite", friend: await person(b.a) };
+  if (!mine && b.b !== me) return b.fresh && !b.link ? { id: b.id, state: "invite", friend: await person(b.a) } : { state: "gone" };
   const other = mine ? b.b : b.a, top = b.week ? await topTen(b.week > now ? now : b.week) : [];
   const score = list => (list || []).map(id => { const at = top.indexOf(id) + 1; return { id, place: at || null, points: at ? 11 - at : 0 }; });
   return {
-    id: b.id, state: !b.week ? "open" : b.week > now ? "soon" : b.week === now ? "on" : "over",
+    id: b.id, ...(mine && b.fresh && { share: b.link || b.id }), state: !b.week ? "open" : b.week > now ? "soon" : b.week === now ? "on" : "over",
     songs: score(mine ? b.a_songs : b.b_songs),
     friend: other ? { ...await person(other), socials: await socials(other), songs: score(mine ? b.b_songs : b.a_songs), likes: await likes(other, 3) } : null
   };
 }
-const find = id => one("select id, week::text, a, a_songs, b, b_songs from nxtup.battles where id = $1", [String(id)]);
+// One link works for every friend, for two weeks. The first friend goes on the link's own row, and each one after
+// that gets a row of their own that remembers the `link`. `fresh` says whether the link still works.
+const BATTLES = `select id, week::text, a, a_songs, b, b_songs, link,
+  (select o.created_at > now() - interval '14 days' from nxtup.battles o where o.id = coalesce(x.link, x.id)) as fresh from nxtup.battles x`;
+const find = id => one(`${BATTLES} where id = $1`, [String(id)]);
+const played = (id, me) => one(`${BATTLES} where (id = $1 or link = $1) and $2 in (a, b) order by link nulls first limit 1`, [String(id), me]);
 const three = list => Array.isArray(list) && new Set(list).size === 3 && list.length === 3 && list.every(s => songs.has(s)) ? list : refuse("Pick three songs.");
 
 // ---- Crews. A vote for a song counts for a crew when its artist is on it. Only its members and people
@@ -107,8 +112,8 @@ async function join(voter, id, first, open) {
 
 // ---- Everything one fan sees
 async function mine(me) {
-  const { rows: battles } = await db().query(`select id, week::text, a, a_songs, b, b_songs from nxtup.battles
-    where (a = $1 or b = $1) and created_at > now() - interval '21 days' order by created_at desc limit 5`, [me]);
+  const { rows: battles } = await db().query(`${BATTLES}
+    where (a = $1 or b = $1) and created_at > now() - interval '21 days' order by created_at desc limit 20`, [me]);
   const { rows: called } = await db().query(`select v.song, v.created_at as voted, r.at as reached from nxtup.votes v join nxtup.signed using (voter)
     join nxtup.reached r using (week, song) where v.voter = $1 and v.early and r.at > v.created_at order by r.at desc limit 20`, [me]);
   const mine = await one("select crew from nxtup.members where voter = $1", [me]);
@@ -137,14 +142,27 @@ const JOBS = {
     await db().query("insert into nxtup.battles (id, a, a_songs) values ($1, $2, $3)", [id, me, songs]);
     return { id };
   },
-  async battle({ id }, me) { const b = await find(id); return { battle: b ? await battle(b, me) : { state: "gone" } }; },
+  async battle({ id }, me) {
+    const mine = await played(id, me), b = mine || await find(id);
+    if (!mine && b?.fresh && !b.link) await db().query("update nxtup.battles set opens = opens + 1 where id = $1", [b.id]); // a total, never who
+    return { battle: b ? await battle(b, me) : { state: "gone" } };
+  },
   async take({ id, name: first, songs }, me) {
     three(songs); await needFan(me); await saveName(me, first);
     // From Sunday it runs for the next full week. Otherwise it would be over within hours.
     const week = name(weekStart(new Date(Date.now() + DAY)));
-    const { rowCount } = await db().query("update nxtup.battles set b = $2, b_songs = $3, week = $4 where id = $1 and b is null and a <> $2", [String(id), me, songs, week]);
-    if (!rowCount) refuse("Someone else has already taken this battle.", 409);
-    return { id };
+    const { rowCount } = await db().query("update nxtup.battles set b = $2, b_songs = $3, week = $4 where id = $1 and b is null and a <> $2 and created_at > now() - interval '14 days'", [String(id), me, songs, week]);
+    if (rowCount) return { id };
+    const from = await find(id);
+    if (!from?.fresh || from.link) refuse("That battle has ended.", 404);
+    if (from.a === me) refuse("This is your own link. Send it to a friend.");
+    const { n } = await one("select count(*)::int as n from nxtup.battles where link = $1", [from.id]);
+    if (!await played(id, me)) {
+      if (n >= 100) refuse("This battle is full.", 409);
+      await db().query(`insert into nxtup.battles (id, a, a_songs, b, b_songs, week, link) values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing`,
+        [newId(), from.a, from.a_songs, me, songs, week, from.id]);
+    }
+    return { id: (await played(id, me)).id };
   },
   async start({ name, artist, first, open }, me) {
     await needFan(me);
@@ -156,7 +174,10 @@ const JOBS = {
     await db().query("insert into nxtup.crews (id, kind, name, artist) values ($1, 'chat', $2, $3)", [id, called, artist]);
     await join(me, id, undefined, open);
   },
-  async crew({ id }, me) { return { invite: await crew(String(id), me) }; },
+  async crew({ id }, me) {
+    await db().query("update nxtup.crews set opens = opens + 1 where id = $1 and not exists (select from nxtup.members where crew = $1 and voter = $2)", [String(id), me]);
+    return { invite: await crew(String(id), me) };
+  },
   // Whether the crew sees their songs and socials. Null in the database means they were never told, so
   // `told` (the note was on their screen) switches it on without undoing a choice they already made.
   async show({ open, told }, me) {
@@ -191,7 +212,7 @@ const JOBS = {
   async report({ id, crew: from, who: person }, me) {
     let other;
     if (from) other = (await db().query("select voter from nxtup.members where crew = $1 and shown and voter <> $2", [String(from), me])).rows.find(m => who(m.voter, String(from)) === person)?.voter;
-    else { const b = await find(id); other = b?.a === me ? b.b : b && (b.b === me || !b.b) ? b.a : null; }
+    else { const b = await find(id); other = b?.a === me ? b.b : b && (b.b === me || !b.link) ? b.a : null; }
     if (other) await db().query("update nxtup.photos set jpeg = null, reported_at = now() where voter = $1", [other]);
   },
   // Signs one device out. The profile and its votes stay, and a new code brings the device back.
@@ -206,6 +227,8 @@ const JOBS = {
     for (const t of ["devices", "places", "seen", "quiet"]) await db().query(`delete from nxtup.${t} where voter = $1`, [me]);
     await db().query("delete from nxtup.photos where voter = $1 and reported_at is null", [me]);
     await db().query("update nxtup.photos set jpeg = null where voter = $1", [me]);
+    // The link they came in on is their friend's, so it goes on working for the others.
+    await db().query("update nxtup.battles set b = null, b_songs = null, week = null where b = $1 and link is null and created_at > now() - interval '14 days'", [me]);
     await db().query("delete from nxtup.battles where a = $1 or b = $1", [me]);
     await db().query("delete from nxtup.members where voter = $1", [me]);
     await db().query("delete from nxtup.profiles where voter = $1", [me]);

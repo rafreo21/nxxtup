@@ -606,6 +606,7 @@ section.called:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:
 .cell b{font-size:18px;font-weight:850;font-stretch:108%;letter-spacing:-.02em;line-height:1.1}
 .cell .says2>span{margin-top:4px;font-size:14px;font-weight:400}
 .cell strong{flex:none;font-size:34px;font-weight:900;font-stretch:112%;letter-spacing:-.05em;line-height:1;white-space:nowrap}
+.cell strong small{display:block;margin-top:3px;font-size:12px;font-weight:400;font-stretch:100%;letter-spacing:0;text-align:center}
 .cell>.ic{flex:none;width:18px;height:18px;margin-left:-4px}
 /* Blue is the battle and green is the crew, on the row and on the sheet it opens.
    Both are light enough for black text and icons. */
@@ -659,3 +660,5 @@ section.called:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:
 #panel.big .folk .mug{background:var(--own);color:var(--k)}
 #panel.big .pfoot .main{border-color:var(--k);background:var(--own);color:var(--k)}
 @media(hover:hover){#panel.big .pfoot .main:hover:not(:disabled){background:var(--k);color:var(--w)}#panel.big .board button.peek:hover{background:none!important;color:var(--k)!important}}
+/* Three buttons in a battle: the last one is a plain link, so it can sit close underneath. */
+#panel.big .pfoot .leave{min-height:36px}

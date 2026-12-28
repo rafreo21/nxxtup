@@ -206,6 +206,12 @@ const STEPS = [
   // Said yes to crewmates seeing the last songs they voted for and their socials. Empty for anyone who joined before that was said.
   async run => {
     await run("alter table nxtup.members add column open boolean");
+  },
+  async run => {
+    // One battle link works for every friend. How often a link was opened is a total, never who opened it.
+    await run("alter table nxtup.battles add column link text, add column opens int not null default 0");
+    await run("create unique index on nxtup.battles (link, b)");
+    await run("alter table nxtup.crews add column opens int not null default 0");
   }
 ];
 

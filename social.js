@@ -72,10 +72,10 @@
   }
   const back = text => p(text, "back");
   // One row: who, what is going on, and the score. `open` runs when it is tapped.
-  function cell(people, [title, text], score, open) {
-    const d = make("div"), words = make("span", "says2");
+  function cell(kind, people, x, open, friends = 1) {
+    const d = make("div"), words = make("span", "says2"), [title, text] = teamLine[kind](x, friends), n = teamLine.number(kind, x, friends);
     words.append(make("b", "", title), make("span", "", text)); d.append(teamFaces(people), words);
-    if (score !== undefined) d.append(make("strong", "", score));
+    if (n) d.append(n);
     d.insertAdjacentHTML("beforeend", '<svg class="ic" aria-hidden="true"><use href="#i-on"/></svg>');
     d.open = open; return d;
   }
@@ -234,6 +234,10 @@
     b.addEventListener("click", e => open(e.currentTarget)); return b;
   }
   const sum = songs => songs.reduce((n, s) => n + s.points, 0);
+  const take = e => pickSongs(e, {
+    label: "Take the battle", seen: `You and ${invite.friend.name || "your friend"} will see each other's name, picture, socials and the last songs you voted for.`,
+    send: async name => { open = (await call("take", { id: invite.id, name, songs: chosen })).id; invite = null; }
+  });
   const begin = e => pickSongs(e, {
     label: "Get my link", seen: "Your link shows your name and picture. Once a friend plays, you both see each other's socials and the last songs you voted for.",
     send: async name => { open = (await call("challenge", { name, songs: chosen })).id; }
@@ -243,30 +247,33 @@
       const who = invite.friend.name || "A friend";
       const from = make("div", "sender");
       if (invite.friend.photo) from.append(face(invite.friend), report({ id: invite.id }, () => { invite.friend.photo = null; drawBattle(); }));
-      const take = e => pickSongs(e, {
-        label: "Take the battle", seen: `You and ${who} will see each other's name, picture, socials and the last songs you voted for.`,
-        send: async name => { open = (await call("take", { id: invite.id, name, songs: chosen })).id; invite = null; }
-      });
       return [`${who} challenged you`, block(3, "songs each"), back("Highest in the chart wins"), invite.friend.photo && from,
         acts(button("Pick 3 songs", take, { main: true }), button("Not now", () => { invite = null; drawBattle(); }))];
     }
-    const lost = invite && { taken: "Someone else took that battle.", gone: "That battle has ended." }[invite.state];
-    const b = data.battles.find(b => b.id === open) || data.battles[0], f = b?.friend;
-    return [cell([data.name ? data : { name: "?" }, f || { name: b ? "?" : "+" }], teamLine.battle(b), f && b.state !== "soon" ? `${sum(b.songs)}:${sum(f.songs)}` : undefined, from => b ? more("battle", from) : begin({ currentTarget: from })),
+    const lost = invite?.state === "gone" && "That battle has ended.";
+    const all = teamLine.playing(data.battles), b = all[0] || data.battles[0], f = b?.friend;
+    return [cell("battle", [data.name ? data : { name: "?" }, f || { name: b ? "?" : "+" }], b, from => b ? more("battle", from) : begin({ currentTarget: from }), all.length || 1),
       lost && p(lost, "small")];
   }
   function battleMore() {
-    const b = data.battles.find(b => b.id === open) || data.battles[0]; if (!b) return null;
+    if (invite?.state === "invite") {
+      const who = invite.friend.name || "A friend", pic = make("div", "sender");
+      if (invite.friend.photo) pic.append(face(invite.friend), report({ id: invite.id }, () => { invite.friend.photo = null; drawAll(); }));
+      return { title: `${who} challenged you`, sub: "Highest in the chart wins", top: null, inside: [invite.friend.photo && pic, p("Pick 3 songs. The higher they climb, the more points you get.", "small")],
+        acts: [button("Pick 3 songs", () => take({ currentTarget: $("battle").querySelector("button") }), { main: true }), button("Not now", () => sheet.close())] };
+    }
+    const b = data.battles.find(b => b.id === open) || teamLine.playing(data.battles)[0] || data.battles[0]; if (!b) return null;
     const tabs = data.battles.length > 1 && make("div", "kinds");
     if (tabs) {
       tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Your battles");
       tabs.append(...data.battles.map(x => button(x.friend ? x.friend.name || "Friend" : "Waiting", () => { open = x.id; drawAll(); }, { on: x === b })));
     }
-    const fresh = button("New battle", begin);
+    const fresh = button("New battle", begin); fresh.className = "leave";
+    const send = main => button("Share", e => shareIt(e.currentTarget, "I've picked my Top 3 on Nxxtup. Think yours can beat it?", link("battle", b.share || b.id)), { main, ic: "share" });
     if (!b.friend) {
       const pic = !data.photo && make("div", "sender"); if (pic) pic.append(mine("Add your picture"));
-      return { title: "Send it to a friend", sub: "Highest in the chart wins", inside: [tabs, songList(b.songs.map(s => ({ id: s.id }))), pic],
-        acts: [button("Share", e => shareIt(e.currentTarget, "I've picked my Top 3 on Nxxtup. Think yours can beat it?", link("battle", b.id)), { main: true, ic: "share" }), fresh] };
+      return { title: "Send it to a friend", sub: "One link, for all your friends", inside: [tabs, songList(b.songs.map(s => ({ id: s.id }))), pic],
+        acts: [send(true), fresh] };
     }
     const who = b.friend.name || "Your friend", you = sum(b.songs), them = sum(b.friend.songs), over = b.state === "over", soon = b.state === "soon";
     // The scoreboard: both pictures with the score between them
@@ -280,7 +287,7 @@
         const hearts = b.songs.map(s => document.querySelector(`#ten .heart[data-id="${s.id}"]`)).filter(Boolean);
         const to = hearts.find(h => h.getAttribute("aria-pressed") !== "true") || hearts[0] || $("ten").querySelector(".heart");
         sheet.close(true); to.scrollIntoView({ block: "center", behavior: "smooth" }); to.focus({ preventScroll: true });
-      }, { main: true, ic: "keep" }), !over && fresh]
+      }, { main: true, ic: "keep" }), !over && b.share && send(), !over && fresh].filter(Boolean)
     };
   }
   // Three songs, with the points each one has
@@ -358,24 +365,35 @@
       })];
     }
   });
+  // Votes start again every Monday, so they always say which week they are from.
+  const backing = c => `Backing ${c.artist}${c.votes ? `. ${count(c.votes, "vote")} this week` : ""}`;
+  const enter = first => call("join", { id: look.id, first, open: true }).then(() => { look = null; });
+  function join(e) {
+    const from = $("panel").open ? $("crew").querySelector("button") : e.currentTarget, go = async first => { await drawCrew.after(() => enter(first)); more("crew", $("crew").querySelector("button")); };
+    if (!signedUp()) return askSheet(from, { title: `Join ${look.name}`, button: "Join", then: () => { sheet.close(true); go(store.get("name", "")); } });
+    if (data.name) { sheet.close(true); return go(); }
+    fill({ currentTarget: from }, `Join ${look.name}`, { label: "Join", seen: SEEN, under: "crew", send: enter, inside: mark => { mark("", true); return []; } });
+  }
   function crewView() {
     const c = data.crew;
     if (look && look.id !== c?.id) { // came with a crew's link
-      const enter = first => call("join", { id: look.id, first, open: true }).then(() => { look = null; });
-      return [`Join ${look.name}?`, block(look.votes, look.votes === 1 ? "vote this week" : "votes this week"), back(`Backing ${look.artist}`), crowd(look),
+      return [`Join ${look.name}?`, block(look.fans, look.fans === 1 ? "person" : "people"), back(backing(look)), crowd(look),
         p(`Your votes for their songs count for the crew.${c ? ` You'll leave ${c.name}.` : ""} ${SEEN} 13+`, "small"),
-        acts(button("Join", e => !signedUp() ? askSheet(e.currentTarget, { title: `Join ${look.name}`, button: "Join", then: () => { sheet.close(true); drawCrew.after(() => enter(store.get("name", ""))); } })
-          : data.name ? drawCrew.after(() => enter()) : fill(e, `Join ${look.name}`, { label: "Join", seen: SEEN, under: "crew", send: enter, inside: mark => { mark("", true); return []; } }), { main: true }),
+        acts(button("Join", join, { main: true }),
           button("Not now", () => { look = null; drawCrew(); }))];
     }
-    if (!c) return [cell([data.name ? data : { name: "?" }, { name: "+" }], teamLine.crew(), undefined, from => start({ currentTarget: from }))];
-    return [cell(c.people.slice(0, 2), teamLine.crew(c), short(c.votes), from => more("crew", from)), !c.unseen && (c.closed || told) && tellCrew()];
+    if (!c) return [cell("crew", [data.name ? data : { name: "?" }, { name: "+" }], null, from => start({ currentTarget: from }))];
+    return [cell("crew", c.people.slice(0, 2), c, from => more("crew", from)), !c.unseen && (c.closed || told) && tellCrew()];
   }
   const short = n => new Intl.NumberFormat("en-GB", { notation: "compact" }).format(n);
   function crewMore() {
-    const c = data.crew; if (!c) return null;
+    const c = data.crew;
+    if (look && look.id !== c?.id) return { title: `Join ${look.name}?`, sub: backing(look), top: block(look.fans, look.fans === 1 ? "person" : "people"),
+      inside: [p(`Your votes for their songs count for the crew.${c ? ` You'll leave ${c.name}.` : ""} ${SEEN} 13+`, "small"), people(look, () => more("crew"), null)],
+      acts: [button("Join", join, { main: true }), button("Not now", () => sheet.close())] };
+    if (!c) return null;
     return {
-      top: block(c.votes, c.votes === 1 ? "vote this week" : "votes this week"), title: c.name, sub: `Backing ${c.artist}`,
+      top: block(c.fans, c.fans === 1 ? "person" : "people"), title: c.name, sub: backing(c),
       inside: [c.unseen && p(`Only you see your name here. ${SEEN} 13+`, "small"), people(c, () => more("crew"), null)],
       acts: [button("Invite", e => shareIt(e.currentTarget, `Join ${c.name} on Nxxtup. We're backing ${c.artist}.`, link("crew", c.id)), { main: true, ic: "share" }),
         c.unseen && button("Show my name", inSheet(() => call("join", { id: c.id, first: data.name || undefined, open: true }))), leave()]
@@ -404,8 +422,11 @@
   function drawAll() { if (!data) return; $("social").hidden = false; drawBattle(); drawCrew(); drawBadge(); if (detail && $("panel").open) more(detail); }
   // Called when the Top 10 opens and after each vote.
   let looked = false;
+  // The start screen moves the page as it goes, so a panel opened before that would sit over the video.
+  const switchedOn = () => new Promise(done => { const look = () => document.body.classList.contains("open") ? setTimeout(done, 350) : setTimeout(look, 50); look(); });
   async function refresh() {
     if (busy) return;
+    const first = !looked;
     try {
       if (!looked) {
         if (invited.battle) { const { battle } = await call("battle", { id: invited.battle }); if (battle.songs) open = battle.id; else invite = battle; }
@@ -415,6 +436,9 @@
       looked = true;
     } catch { return; } // the rest of the page works without it
     drawAll();
+    // Someone who came with a link sees the invitation at once, with its button in reach on any phone.
+    if (first && (invited.battle || invited.crew)) await switchedOn();
+    if (first && !$("panel").open) { if (invite?.state === "invite") more("battle", $("battle").querySelector("button")); else if (look && look.id !== data.crew?.id) more("crew", $("crew").querySelector("button")); }
     if (see) { const row = $(see).querySelector(".cell"); see = null; if (row && !$("panel").open) row.click(); }
   }
   let see = ["battle", "crew"].includes(params.get("see")) && params.get("see"); // from the profile page

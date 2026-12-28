@@ -123,15 +123,29 @@ function calledList(all) {
 
 // ---- A fan's battle and crew in one line each, the same on the Top 10 and the profile
 const teamLine = {
-  battle(b) {
+  // Everyone they are playing now, or else the ones they have played. The row shows the first.
+  playing(battles) { const all = battles.filter(b => b.friend), now = all.filter(b => b.state !== "over"); return now.length ? now : all; },
+  battle(b, friends = 1) {
     if (!b) return ["Beat a friend", "Pick 3 songs each"];
     if (!b.friend) return ["Waiting for a friend", "Send them your link"];
-    const who = b.friend.name || "Your friend", sum = songs => songs.reduce((n, s) => n + s.points, 0), you = sum(b.songs), them = sum(b.friend.songs), over = b.state === "over";
+    const over = b.state === "over"; if (friends > 1) return [`You v ${friends} friends`, over ? "Battles finished" : "See who's ahead"];
+    const who = b.friend.name || "Your friend", [you, them] = this.points(b);
     if (b.state === "soon") return [`You and ${who}`, "Battle starts Monday"];
     return [you === them ? (over ? "It's a draw" : `Level with ${who}`) : you > them ? (over ? `You beat ${who}` : `Ahead of ${who}`) : over ? `${who} won` : `${who} is ahead`, over ? "Battle finished" : "Battle ends Sunday"];
   },
-  crew: c => c ? [c.name, `Crew backing ${c.artist}`] : ["Start a crew", "Back an artist together"]
+  crew: c => c ? [c.name, `Crew backing ${c.artist}`] : ["Start a crew", "Back an artist together"],
+  points: b => [b.songs, b.friend.songs].map(songs => songs.reduce((n, s) => n + s.points, 0)),
+  // The number at the end of each row, always with what it counts. It is the score with one friend, and people otherwise.
+  number(kind, x, friends = 1) {
+    if (kind === "crew") return x ? teamNumber(new Intl.NumberFormat("en-GB", { notation: "compact" }).format(x.fans), x.fans === 1 ? "person" : "people") : null;
+    if (!x?.friend) return null;
+    const [you, them] = this.points(x); return friends === 1 && x.state !== "soon" && you + them ? teamNumber(`${you}:${them}`, "points") : teamNumber(friends, friends === 1 ? "friend" : "friends");
+  }
 };
+function teamNumber(n, of) {
+  const d = Object.assign(document.createElement("strong"), { textContent: n });
+  d.append(" ", Object.assign(document.createElement("small"), { textContent: of })); return d;
+}
 function teamFaces(people) {
   const all = Object.assign(document.createElement("span"), { className: "stack" }); all.setAttribute("aria-hidden", "true");
   all.append(...people.map(x => {

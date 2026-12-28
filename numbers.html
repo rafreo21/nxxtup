@@ -291,7 +291,7 @@ function screen(kinds, sorts, get, only = []) {
 }
 
 function page(data) {
-  const { now, today, periods, visits, least, fans, votes, guests, since } = data;
+  const { now, today, periods, visits, least, fans, votes, guests, since, links } = data;
   // The browser that looks at the numbers should not be in them.
   store("admin", true);
   fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"count":false}' }).catch(() => {});
@@ -332,6 +332,24 @@ function page(data) {
           .filter(f => f.email && (kind !== "offers" || f.offers) && (!artist || backs.get(f)?.has(artist)) && (!city || (city === "-" ? !f.city : f.city === city))),
         row: fanRow, words: f => `${f.name} ${f.email || ""} ${f.city || ""}`, hint: "Search fans", nothing: city ? `Nobody ${city === "-" ? "without a city" : "in " + city}${artist ? ` has voted for ${artist}` : ""}.` : artist ? `Nobody here has voted for ${artist}.` : kind === "offers" ? "Nobody has ticked offers yet." : "Nobody has added a name and email yet.",
         note: kind === "offers" ? "They said they are 18 or over and ticked gigs and offers. Only send offers to these fans." : `Emails are as typed, not checked yet. Last visit and songs played count from ${moment(since)}.` }, [["Artist", [["", "All artists"], ...artists.map(a => [a, a])], ["named", "offers"]], ["City", [["", "All cities"], ...cities.map(c => [c, c]), ["-", "No city"]], ["offers"]]]);
+
+  // ---- Battle links and crews: who came in through each one
+  const linkName = l => l.kind === "crew" ? l.title || `Crew backing ${l.artist}` : fans[l.by] ? `${fans[l.by].name}'s battle` : "Battle link";
+  const joinedBy = l => l.kind === "crew" ? (l.total === 1 ? "1 person" : `${l.total} people`) : count(l.total, "friend");
+  function linkSheet(l) {
+    const sum = (n, word) => el("div", null, [el("b", String(n)), word]), older = l.total - l.joined.length;
+    open(linkName(l), el("div", null, [sum(l.opens, l.opens === 1 ? "time opened" : "times opened"), sum(l.total, l.kind === "crew" ? "in the crew" : "joined")], "sums"),
+      ...(l.joined.length ? [el("h3", "Joined"), pages(l.joined, {
+        row: j => { const f = fans[j.fan], b = tap(null, () => f && fan(f), "line"); b.append(el("b", f ? f.name : "Details removed", [el("span", f ? f.email || "No email" : "")]), el("small", moment(j.at))); return el("li", null, [b]); },
+        words: j => fans[j.fan] ? `${fans[j.fan].name} ${fans[j.fan].email || ""}` : "", hint: "Search name or email" })] : []),
+      ...(older ? [none(`${older} joined before 28 December, when the privacy page began to say you see who joins. Only the number shows for them.`)] : l.total ? [] : [none("Nobody has joined yet.")]));
+  }
+  const linked = screen(["battle", "crew"].map((k, i) => [k, ["Battles", "Crews"][i], links.filter(l => l.kind === k).length]), [["new", "Newest"], ["joined", "Most joined"], ["opens", "Most opened"]], (kind, sort) => {
+    const rows = links.filter(l => l.kind === kind); if (sort === "joined") rows.sort((a, b) => b.total - a.total); if (sort === "opens") rows.sort((a, b) => b.opens - a.opens);
+    return { rows, hint: kind === "crew" ? "Search crews" : "Search battles", nothing: kind === "crew" ? "No crews yet." : "No battle links yet.", note: "Opened counts from 28 December. Tap one to see who joined.",
+      words: l => [linkName(l), l.artist, ...l.joined.map(j => fans[j.fan]?.name)].join(" "),
+      row: l => { const b = tap(null, () => linkSheet(l), "line"); b.append(el("b", linkName(l), [el("span", `${l.opens ? `Opened ${count(l.opens, "time")}` : "Not opened yet"}, made ${date(l.made)}`)]), el("small", joinedBy(l))); return el("li", null, [b]); } };
+  });
 
   // ---- Songs, for this week or since the start
   function voters(id, when) {
@@ -445,6 +463,7 @@ function page(data) {
   // ---- The tabs. It opens on the one that was open last.
   const views = {
     Fans: ["M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.9 3.5 2.9 3.5 5.4", [people]],
+    Friends: ["M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1-1", [linked]],
     Songs: ["M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0", [songs]],
     Visitors: ["M4 20V11M10 20V4M16 20v-7M21 20H3", [weekly]]
   };
