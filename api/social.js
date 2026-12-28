@@ -114,8 +114,13 @@ async function join(voter, id, first, open) {
 async function mine(me) {
   const { rows: battles } = await db().query(`${BATTLES}
     where (a = $1 or b = $1) and created_at > now() - interval '21 days' order by created_at desc limit 20`, [me]);
-  const { rows: called } = await db().query(`select v.song, v.created_at as voted, r.at as reached from nxtup.votes v join nxtup.signed using (voter)
-    join nxtup.reached r using (week, song) where v.voter = $1 and v.early and r.at > v.created_at order by r.at desc limit 20`, [me]);
+  // Called: they voted while the song was outside the Top 10, it got in, and someone else backed it after them.
+  // With few fans one vote can take a song in, so getting in with their own vote is not enough by itself.
+  // Before this rule a song only had to get in later. Whatever was earned that way stays.
+  const { rows: called } = await db().query(`select v.song, v.created_at as voted, greatest(r.at, next.at) as reached from nxtup.votes v join nxtup.signed s using (voter)
+    join nxtup.reached r using (week, song) cross join lateral (select min(o.created_at) as at from nxtup.votes o join nxtup.signed x using (voter)
+      where o.week = v.week and o.song = v.song and o.created_at > v.created_at and x.inbox <> s.inbox) next
+    where v.voter = $1 and v.early and (next.at is not null or r.at > v.created_at and v.week <= '2026-12-28') order by reached desc limit 20`, [me]);
   const mine = await one("select crew from nxtup.members where voter = $1", [me]);
   return {
     ...await person(me), socials: await socials(me), signed: !!await one("select 1 from nxtup.signed where voter = $1", [me]), likes: await likes(me), battles: await Promise.all(battles.map(b => battle(b, me))),

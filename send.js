@@ -105,7 +105,7 @@ async function badgeCard(v) {
   return new Promise(done => on.toBlob(b => done(new File([b], "i-called-it.png", { type: "image/png" })), "image/png"));
 }
 
-// ---- "You called it": a fan's vote came while the song was outside the Top 10, and others then took it in.
+// ---- "You called it": a fan's vote came while the song was outside the Top 10, it got in, and another fan voted for it after them.
 // The newest song gets the card. The rest sit behind "and 2 more", which opens them in the page's panel.
 const calledWords = v => `I voted for ${v.title} before it hit the Top 10.`;
 const calledButton = (text, icon, act, cls = "") => {
