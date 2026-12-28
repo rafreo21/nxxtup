@@ -130,13 +130,13 @@ main.me{display:block;max-width:680px;margin:0 auto;padding:12px 20px 56px}
       <div id="ask" class="signup" hidden></div>
       <p id="wrong" class="wrong" role="alert" hidden></p>
       <ul class="sees" aria-label="Who sees what">
-        <li><svg class="ic" aria-hidden="true"><use href="#i-friends"/></svg><span id="seers">Friends and crew see name, picture, socials, last votes</span></li>
-        <li><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Battle and crew links show name, picture</li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-friends"/></svg><span id="seers">Friends and crew see socials, votes</span></li>
+        <li><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>Links show name, picture</li>
         <li><b aria-hidden="true">13+</b><span class="unseen">For 13 and over</span></li>
       </ul>
     </section>
     <div id="team" hidden><div id="battle"></div><div id="crew"></div></div>
-    <section><h2>Songs you like</h2><p id="none" class="small">Vote for a song and it shows here.</p><ol class="liked" id="liked"></ol><div class="cardacts"><button id="more" type="button">Show all</button></div></section>
+    <section><h2>Songs you voted for</h2><p id="none" class="small">Vote for a song and it shows here.</p><ol class="liked" id="liked"></ol><p class="devs"><button id="more" type="button" aria-haspopup="dialog">Show all</button></p></section>
     <section class="called" id="called" hidden></section>
     <section>
       <h2>Use another device</h2>
@@ -207,14 +207,14 @@ function draw() {
   const known = me.name || get("name", ""); // a name typed before an email was needed may be only here
   $("name").textContent = known || "You";
   $("pic").replaceChildren(me.photo ? Object.assign(new Image(), { src: me.photo, alt: "" }) : [...(known || "?")][0].toUpperCase());
-  $("seers").textContent = `Friends${me.crew && !me.crew.open ? "" : " and crew"} see name, picture, socials, last votes`;
+  $("seers").textContent = `Friends${me.crew && !me.crew.open ? "" : " and crew"} see socials, votes`;
   drawJoin(); $("edit").hidden = $("mail").hidden = !me.signed;
   // A picture needs a name and email first, so the pen waits for them.
   $("photo").classList.toggle("can", mayAdd()); $("file").disabled = !mayAdd();
   $("file").setAttribute("aria-label", me.photo ? "Change picture" : "Add a picture"); $("photo").title = mayAdd() ? $("file").getAttribute("aria-label") : "";
   drawApps(); drawTeam();
   const likes = me.likes.map(song).filter(Boolean);
-  $("none").hidden = likes.length; $("more").hidden = likes.length <= 5; $("more").textContent = `Show all ${likes.length}`;
+  $("none").hidden = likes.length; $("more").parentNode.hidden = likes.length <= 5; $("more").textContent = `Show all ${likes.length}`;
   $("liked").replaceChildren(...likes.slice(0, 5).map(likedRow));
   $("devs").hidden = !devices.length; $("mine").textContent = `Connected devices (${devices.length})`;
   if ($("panel").open) fill();
@@ -372,7 +372,7 @@ function fill(at) {
   if (showing === "edit") return fillEdit();
   if (showing === "called") { $("ptitle").textContent = "You called it"; if (!$("pbody").firstChild) $("pbody").append(calledList(calls())); return; }
   const songs = showing === "songs", list = el("ol", "", songs ? "liked" : "devices");
-  $("ptitle").textContent = songs ? "Songs you like" : "Connected devices";
+  $("ptitle").textContent = songs ? "Songs you voted for" : "Connected devices";
   list.append(...(songs ? me.likes.map(song).filter(Boolean).map(likedRow) : devices.map(device)));
   const wrong = el("p", failed, "wrong"); wrong.setAttribute("role", "alert");
   $("pbody").replaceChildren(list, ...(failed ? [wrong] : []));

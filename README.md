@@ -35,7 +35,7 @@ There is no build step. `npm install` fetches the one package the server code us
 - `socials.js`: checks the Instagram, TikTok and X usernames and draws their icons.
 - `join.js`: the sign-up form, used by the votes, battles, crews and profile. `app.js` also asks for a missing email on each visit and for a picture once, only on the four boxes page.
 - `social.js` and `api/social.js`: friend battles, crews and the "I called it" badge. `tools/badge.py` draws the badge. `send.js` does sharing and draws the "You called it" card. `credited.js` splits a song into its artists. `sheet.js` moves the panel on the Top 10 and profile pages, clear of the video.
-- `profile.html`: a fan's own page, with their name, picture and liked songs. Friends in a battle see the same. A one-time code moves it to another device.
+- `profile.html`: a fan's own page, with their name, picture and the songs they voted for. Friends in a battle see the same. A one-time code moves it to another device.
 - `api/link.js`: shared links. It gives chat apps the right words, then sends people on to the song, battle or crew.
 - `api/_crowd.js`, `cities.js`: device and place totals that can't point at one person, and the list of cities.
 - `api/visit.js`: adds up visits, so we can see if fans come back the next week. It keeps totals only. `numbers.html` and `api/numbers.js` are the admin page: these totals, the fans and who voted for what. It needs the private link and a password, and neither is in the code.
