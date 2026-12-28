@@ -421,6 +421,7 @@ function watching(on) {
   watchTimer = setTimeout(() => {
     playedFor = Infinity; // once for each time it plays
     if (!quiet && !params.has("check") && !navigator.webdriver) fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ watched: id }) }).catch(() => {});
+    if (counted) countVisit();
   }, Math.max(0, WATCHED - playedFor));
 }
 function askForTap(why) {
@@ -933,19 +934,19 @@ function start() {
   openShow(voted && TEN.includes(shared) ? "countdown" : "channel", "push", shared);
   if (voted) $("said").textContent = "Your friend voted for this one.";
 }
-// Adds one to the day's total. It sends nothing about the fan, and does nothing if they said no.
+// Adds one to the totals for this hour and day. It sends nothing about the fan, and does nothing if they said no.
 let counted = "";
 function countVisit() {
-  const today = new Date().toDateString();
-  if (quiet || params.has("check") || navigator.webdriver || counted === today) return;
-  counted = today;
+  const hour = String(Math.floor(Date.now() / 36e5));
+  if (quiet || params.has("check") || navigator.webdriver || counted === hour) return;
+  counted = hour;
   fetch("api/visit", { method: "POST" }).then(r => r.json()).then(r => {
     // This browser said no, so its profile does too. The admin's own browser is the exception.
     if (r.counting === false && (store.get("fan", false) || store.get("name", "")) && !store.get("admin", false))
       return fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ count: false, voter }) });
   }).catch(() => { counted = ""; });
 }
-// The home screen app and an open tab wake up where they were, without loading again. A new day is a new visit.
+// The home screen app and an open tab wake up where they were, without loading again. A new hour counts again, and so does each hour spent watching.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && counted) countVisit(); });
 $("open").addEventListener("click", start);
 $("main").addEventListener("click", () => started || page === "home" ? next("tap") : openShow(page));

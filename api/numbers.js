@@ -6,6 +6,7 @@ const { createHash, randomBytes, scrypt, timingSafeEqual } = require("crypto");
 const { db, ready, scramble } = require("./_db.js");
 const { weekStart, ukDay, name } = require("./_week.js");
 const { shown, LEAST } = require("./_crowd.js");
+const { byHour, recent, began } = require("./_totals.js");
 const tooMany = require("./_limit.js");
 const KEY = "049d9df1c6639ef5faad21ad7c7cb5944a4288f8a2a91a00b177b06ea812d50d";
 // The privacy page has said since then that we see how active a fan is, so nothing older is shown.
@@ -74,12 +75,13 @@ async function everything() {
     union all select 'crew', c.id, c.created_at, c.opens, null, c.name, c.artist,
       coalesce((select json_agg(json_build_object('voter', m.voter, 'at', m.joined_at) order by m.joined_at desc) from nxtup.members m where m.crew = c.id), '[]')
       from nxtup.crews c order by made desc limit 500`);
+  const { rows: [reader] } = await db().query("select made, used from nxtup.reader");
   const told = at => new Date(at) >= new Date(LINKS);
   // A fan's scrambled code stays here. The page only needs to know which votes belong together.
   const place = new Map(fans.flatMap((f, i) => f.voters.map(v => [v, i]))), guests = new Map();
   for (const v of [...votes].reverse()) if (!place.has(v.voter) && !guests.has(v.voter)) guests.set(v.voter, guests.size + 1);
   return {
-    now, today: ukDay(), periods, visits: Object.fromEntries(visits.map(v => [v.day, v.visits])), least: LEAST, watched, voted, since: SINCE,
+    now, today: ukDay(), periods, visits: Object.fromEntries(visits.map(v => [v.day, v.visits])), least: LEAST, hours: (await byHour(24 * 93)).map(h => [h.at, h.visitors]), hoursFrom: await began(), recent: await recent(2), reader: reader || null, watched, voted, since: SINCE,
     fans: fans.map(({ voters, ...f }) => f),
     votes: votes.map(v => ({ song: v.song, fan: place.get(v.voter) ?? null, guest: guests.get(v.voter) ?? null, now: v.week === now, at: v.at, counts: v.counts })),
     guests: guests.size,
@@ -107,6 +109,15 @@ module.exports = async (req, res) => {
       if (token) await db().query("delete from nxtup.admin_open where token = $1", [sha(token)]);
       res.setHeader("Set-Cookie", `${COOKIE}=; Max-Age=0; ${PATH}`);
       return res.status(200).json({ ask: "password" });
+    }
+    // The key Claude reads the totals with. Made here, shown once, and only its fingerprint stays. A new one ends the old one.
+    if (body?.do === "reader") {
+      if (!admin || !token || !(await db().query("select 1 from nxtup.admin_open where token = $1 and until > now()", [sha(token)])).rows.length) return res.status(403).json({ error: "Reload the page and try again." });
+      await db().query("delete from nxtup.reader");
+      if (body.on !== true) return res.status(200).json({ reader: null });
+      const made = randomBytes(32).toString("base64url");
+      const { rows: [reader] } = await db().query("insert into nxtup.reader (hash) values ($1) on conflict (one) do update set hash = excluded.hash, made = now(), used = null returning made, used", [sha(made)]);
+      return res.status(200).json({ reader, key: made });
     }
     const password = body?.password;
     if (!["new", "password"].includes(body?.do) || typeof password !== "string" || password.length > 200) return res.status(400).json({ error: "Reload the page and try again." });

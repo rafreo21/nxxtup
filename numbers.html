@@ -111,10 +111,15 @@ button.line:focus-visible{outline-offset:2px}
 .split i{grid-column:1/-1;height:14px;min-width:3px;border-radius:0 4px 4px 0;background:var(--k)}
 .split li:first-child i{background:var(--y);box-shadow:inset 0 0 0 2px var(--k)}
 .split p{margin-top:12px;opacity:.75}
+.hourly>p{margin-top:2px}.hourly .cols+p{margin-top:10px;opacity:.75}.hourly .pile em{font-size:12px}
+.linkish{min-height:44px;padding:0;border:0;background:none;color:inherit;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+#pbody pre+.main+p{margin-top:14px}
+.keys{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .many{gap:2px}.daily .many{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.many .pile{width:100%;max-width:14px}.many .when{padding:3px 0;min-height:23px;overflow:visible;white-space:nowrap}
 .asTable{margin-top:20px;font-size:15px}.asTable summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .asTable div{overflow-x:auto}.asTable th,.asTable td{padding-left:14px;white-space:nowrap}.asTable th:first-child,.asTable td:first-child{padding-left:0}
 @media(hover:hover){
+  .linkish:hover:not(:disabled){background:none;color:inherit;text-decoration-thickness:2px}
   .kinds button:hover:not(:disabled){background:none;color:inherit;border-color:rgb(21 18 12/.35)}
   .kinds button[aria-current]:hover:not(:disabled){border-color:var(--k)}
   .sort select:hover{background:rgb(21 18 12/.06)}
@@ -241,6 +246,23 @@ const none = text => el("p", text, [], "aside");
 const icon = d => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ic"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); s.append(p); return s; };
 const LEFT = "M15 5l-7 7 7 7", RIGHT = "M9 5l7 7-7 7", FIND = "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M16 16l5 5";
 
+// ---- The key that lets Claude read the totals. It is shown once, here, and goes straight into the project's settings.
+let info = {};
+function forClaude(fresh, wrong = "") {
+  const is = info.reader;
+  const act = (text, on, cls) => { const b = tap(text, async () => { b.disabled = true; try { const got = await ask({ do: "reader", on }); info.reader = got.reader; forClaude(got.key); } catch (e) { forClaude(undefined, e.message); } }, cls); return b; };
+  const body = [el("p", "Totals only: visitors, sign-ups, votes and joins, by hour and day. Never names or emails.")];
+  if (fresh) {
+    const copy = tap("Copy key", async () => { try { await navigator.clipboard.writeText(fresh); copy.textContent = "Copied"; } catch { getSelection().selectAllChildren(shown); copy.textContent = "Press copy"; } }, "main"), shown = el("pre", fresh);
+    body.push(shown, copy, el("p", "Paste it in your Claude project's settings, never in the chat. It shows only once."));
+  } else {
+    body.push(el("p", is ? `On since ${moment(is.made)}. ${is.used ? `Last read ${moment(is.used)}.` : "Not read yet."}` : "Off."));
+    if (wrong) body.push(Object.assign(el("p", wrong, [], "wrong"), { role: "alert" }));
+    body.push(el("div", null, [act(is ? "Make a new key" : "Make a key", true, is ? "" : "main"), ...(is ? [act("Turn off", false)] : [])], "keys"));
+  }
+  open("Numbers for Claude", ...body);
+}
+
 // ---- Any list: ten at a time, with a search once it is longer than five
 const PAGE = 10;
 function finder(hint, act) {
@@ -291,7 +313,7 @@ function screen(kinds, sorts, get, only = []) {
 }
 
 function page(data) {
-  const { now, today, periods, visits, least, fans, votes, guests, since, links } = data;
+  const { now, today, periods, visits, least, fans, votes, guests, since, links, hours, hoursFrom, recent } = data; info = data;
   // The browser that looks at the numbers should not be in them.
   store("admin", true);
   fetch("api/visit", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"count":false}' }).catch(() => {});
@@ -429,13 +451,27 @@ function page(data) {
 
     // A week shows its seven days, a month all of its days with a date under every seventh.
     const dates = Array.from({ length: U.days }, (_, i) => earlier(at, -i)).filter(d => unit === "week" || d.slice(0, 7) === at.slice(0, 7)), top = Math.max(1, ...dates.map(d => visits[d] || 0));
+    let hourly;
     const daily = el("section", null, [el("h2", "Visits by day"), el("div", null, dates.map((d, i) => {
       const n = visits[d] || 0, pile = el("span", null, [], "pile"), later = d > today, col = el("div", null, [pile, el("span", unit === "week" ? long(d, { weekday: "short" }) : i % 7 ? "" : String(i + 1), [], "when")], later ? "later" : "");
       if (!later) { if (unit === "week") pile.append(el("em", String(n))); if (n) { const b = el("i", null); b.style.height = Math.max(3, n / top * 74) + "%"; pile.append(b); } col.title = `${day(d)}: ${count(n, "visit")}`; }
       return col;
     }), unit === "month" ? "cols many" : "cols")], "tile daily");
+    // A day shows its 24 hours, once they were being counted.
+    const from = hoursFrom && uk(hoursFrom, { year: "numeric", month: "2-digit", day: "2-digit" }).split("/").reverse().join("-");
+    if (unit === "day" && from && at >= from) {
+      const thisHour = +uk(new Date(), { hour: "2-digit", hourCycle: "h23" }), got = new Map(hours.filter(([h]) => h.startsWith(at)).map(([h, n]) => [+h.slice(11), n]));
+      const peak = Math.max(1, ...got.values()), clock = h => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+      hourly = el("section", null, [el("h2", "Visitors by hour"),
+        ...(live ? [el("p", `${count(recent.visitors, "visitor")} since ${clock(+uk(recent.from, { hour: "2-digit", hourCycle: "h23" }))}`)] : []),
+        el("div", null, Array.from({ length: 24 }, (_, h) => {
+          const n = got.get(h) || 0, pile = el("span", null, [], "pile"), col = el("div", null, [pile, el("span", h % 6 ? "" : clock(h), [], "when")], live && h > thisHour ? "later" : "");
+          if (n) { const b = el("i", null); b.style.height = Math.max(3, n / peak * 74) + "%"; pile.append(el("em", String(n)), b); }
+          col.title = `${clock(h)}: ${count(n, "visitor")}`; return col;
+        }), "cols many"), ...(at === from ? [el("p", `Counted by hour from ${clock(+uk(hoursFrom, { hour: "2-digit", hourCycle: "h23" }))}.`)] : [])], "tile daily hourly");
+    }
     const best = (title, x, word, nothing) => el("div", null, [el("h2", title), ...(x ? [el("strong", song(x[0]).title), el("p", `${song(x[0]).artist}${song(x[0]).artist ? ", " : ""}${count(+x[1], word)}`)] : [el("p", nothing)])]);
-    const tops = el("section", null, [best("Most voted", w.voted, "vote", "No votes."), best("Most watched", w.watched, "time", "Nothing watched.")], U.days ? "tile tops" : "tile tops across");
+    const tops = el("section", null, [best("Most voted", w.voted, "vote", "No votes."), best("Most watched", w.watched, "time", "Nothing watched.")], U.days || hourly ? "tile tops" : "tile tops across");
 
     // Devices and places. Nothing shows until there are enough visitors that nobody can be picked out.
     const PHONE = "M9 2.5h6a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM11 18.5h2", PIN = "M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z";
@@ -455,7 +491,7 @@ function page(data) {
       el("thead", null, [el("tr", null, [unit === "week" ? "Week of" : U.tab, "Visitors", "New", "Came back", "Votes", "Watched", "Sign-ups"].map(t => el("th", t)))]),
       el("tbody", null, all.map(x => get(x.at)).map(x => el("tr", null, [unit === "month" ? U.slot(x.at).join(" ") : day(x.at), x.visitors, x.new, x.visitors - x.new, x.votes, x.plays, x.joined].map(t => el("td", String(t))))))])])], "asTable");
     table.open = !!weekly.querySelector("details")?.open;
-    weekly.replaceChildren(kinds, pick, el("div", null, [hero, three, ...(U.days ? [daily] : []), tops, two], "tilesin"), el("p", "Places are a guess from the internet connection. The browser you open this page in is never counted, so your own visits don't change the numbers.", [], "aside"), table);
+    weekly.replaceChildren(kinds, pick, el("div", null, [hero, three, ...(U.days ? [daily] : hourly ? [hourly] : []), tops, two], "tilesin"), el("p", "Places are a guess from the internet connection. The browser you open this page in is never counted, so your own visits don't change the numbers.", [], "aside"), table, el("p", null, [tap("Numbers for Claude", () => forClaude(), "linkish")], "aside"));
     if (hold) (weekly.querySelector(`[data-hold="${hold}"]:not(:disabled)`) || weekly.querySelector(`[data-hold="${at}"]`))?.focus({ preventScroll: true });
   }
   drawVisitors();

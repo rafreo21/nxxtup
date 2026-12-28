@@ -212,6 +212,14 @@ const STEPS = [
     await run("alter table nxtup.battles add column link text, add column opens int not null default 0");
     await run("create unique index on nxtup.battles (link, b)");
     await run("alter table nxtup.crews add column opens int not null default 0");
+  },
+  async run => {
+    // Visitors by the hour, as totals. `gap` is how many hours before they were last here, so two hours can be added up
+    // without counting anyone twice. See api/_totals.js.
+    await run("create table nxtup.hours (at timestamptz not null, gap int not null, n int not null default 0, primary key (at, gap))");
+    // The fingerprint of the key that opens the totals, and nothing else. One at most.
+    await run("create table nxtup.reader (one boolean primary key default true check (one), hash text not null, made timestamptz not null default now(), used timestamptz)");
+    for (const t of ["hours", "reader"]) await run(`alter table nxtup.${t} enable row level security`);
   }
 ];
 
