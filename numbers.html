@@ -62,6 +62,8 @@ button.line:focus-visible{outline-offset:2px}
 .turn button{width:44px;min-height:44px;padding:0}
 .turn[hidden]{display:none}
 /* Visitors */
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}.head h1{margin-bottom:0}#when .pick{margin:0;gap:8px}#when .which{white-space:nowrap}
+.foot{display:flex;flex-wrap:wrap;gap:0 24px;margin:4px 0 0}.aside+.foot{margin-top:0}
 .pick{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:16px;font-weight:500}
 .pick button{width:44px;min-height:44px;padding:0}
 .pick .which{display:flex;align-items:center;gap:10px;width:auto;padding:5px 14px;line-height:1.25;text-align:left;font-weight:600}
@@ -92,14 +94,14 @@ button.line:focus-visible{outline-offset:2px}
 .key span{display:inline-flex;align-items:center;gap:8px}
 .key span::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--y)}
 .key .old::before{background:var(--w)}
-.hero .rate{margin-top:8px;max-width:26ch;opacity:.8}
+.hero .rate{margin-top:8px;max-width:36ch;opacity:.8}
 .cols{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:22px -6px 0;position:relative}
 .cols>*{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;padding:6px 0;border:0;border-radius:8px;background:none;color:inherit;font-size:14px;font-weight:400;line-height:1.2;text-align:center}
 .cols .pile{width:24px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:150px;border-bottom:1px solid rgb(255 250 240/.4)}
 .pile i{display:block;background:var(--w)}.pile i.new{background:var(--y)}
 .pile i:first-of-type{border-radius:4px 4px 0 0}
 .pile em{font-style:normal;text-align:center;margin:0 -10px 4px;font-variant-numeric:tabular-nums}
-.cols .when{margin-top:8px;padding:3px 7px;border-radius:5px;white-space:normal}
+.cols .when{margin-top:8px;padding:3px 5px;border-radius:5px;white-space:normal}
 .cols .later{opacity:.45}
 .cols button[aria-current] .when{background:var(--w);color:var(--k);font-weight:700}
 .cols button:focus-visible{outline-color:var(--y);outline-offset:-2px}
@@ -118,20 +120,18 @@ button.line:focus-visible{outline-offset:2px}
 .tops{background:var(--k);color:var(--w)}
 .tops>div+div{margin-top:16px;padding-top:16px;border-top:1px solid rgb(255 250 240/.25)}
 .tops strong{display:block;color:var(--y);font-size:clamp(28px,8vw,36px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1;margin:6px 0 6px;overflow-wrap:anywhere}
-.tops.across>div{min-width:0}
-.halves{display:grid;gap:12px}
+.halves{display:grid;gap:12px}.bare{grid-template-columns:1fr 1fr}.bare p{margin-top:4px!important}
 .split{border:2px solid var(--k)}.split ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px;font-size:15px}
 .split li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 10px}.split .ic{width:20px;height:20px;stroke-width:2}.split li>span:first-child{grid-column:1/3}.split b{font-weight:800;font-variant-numeric:tabular-nums}
 .split i{grid-column:1/-1;height:14px;min-width:3px;border-radius:0 4px 4px 0;background:var(--k)}
 .split li:first-child i{background:var(--y);box-shadow:inset 0 0 0 2px var(--k)}
 .split p{margin-top:12px;opacity:.75}
-.hourly>p{margin-top:2px}.hourly table{margin-top:14px;font-size:15px}.hourly td{padding:9px 0}.hourly table+p{margin-top:10px;opacity:.75}.hourly .pile em{font-size:12px}
+.hourly h2+p{margin-top:2px}.hourly table{margin-top:14px;font-size:15px}.hourly td,.hours td{padding:9px 0}.hourly table~p{margin-top:8px;font-size:14px;opacity:.75}.hourly .pile em{white-space:nowrap}.hourly .cols>:first-child .when{align-self:flex-start}.hours td:first-child{font-weight:600}
 .linkish{min-height:44px;padding:0;border:0;background:none;color:inherit;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 #pbody pre+.main+p{margin-top:14px}
 .keys{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .many{gap:2px}.daily .many{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.many .pile{width:100%;max-width:14px}.many .when{padding:3px 0;min-height:23px;overflow:visible;white-space:nowrap}
-.asTable{margin-top:20px;font-size:15px}.asTable summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.asTable div{overflow-x:auto}.asTable th,.asTable td{padding-left:14px;white-space:nowrap}.asTable th:first-child,.asTable td:first-child{padding-left:0}
+.asTable{font-size:15px}.asTable>div{overflow-x:auto}.asTable .turn{position:sticky;left:0}.asTable th,.asTable td{padding-left:14px;white-space:nowrap}.asTable th:first-child,.asTable td:first-child{padding-left:0}
 @media(hover:hover){
   .linkish:hover:not(:disabled){background:none;color:inherit;text-decoration-thickness:2px}
   .kinds button:hover:not(:disabled){background:none;color:inherit;border-color:rgb(21 18 12/.35)}
@@ -139,20 +139,22 @@ button.line:focus-visible{outline-offset:2px}
   .sort select:hover{background:rgb(21 18 12/.06)}
   .cols button:hover:not(:disabled){background:rgb(255 250 240/.12);color:inherit}
 }
-@media(max-width:699px){.two{flex-wrap:wrap}.two .find{flex:1 0 100%}.two .sort{flex:1 0 40%}.two .sort select{width:100%}}
+@media(max-width:699px){#when .pick>:not(.which){display:none}#when small{display:none}#when .which{padding:8px 12px}.two{flex-wrap:wrap}.two .find{flex:1 0 100%}.two .sort{flex:1 0 40%}.two .sort select{width:100%}}
 @media(min-width:700px){.two .sort select{max-width:220px}}
 @media(min-width:1000px){
-  .tilesin{grid-template-columns:2fr 1fr;gap:16px}
+  .tilesin{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .hero{grid-column:span 2}.daily{grid-column:1/-1}.halves{display:contents}
   .small3{grid-template-columns:1fr;gap:16px}
-  .halves{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:16px}
-  .across{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}.tops.across>div+div{margin:0;padding:0 0 0 16px;border:0;border-left:1px solid rgb(255 250 240/.25)}
+  .hourly{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px;align-items:stretch}
+  .hourly>div:first-child{display:flex;flex-direction:column}.hourly .cols{margin-top:auto}.hourly table{margin-top:0}
+  .hero .long{font-size:68px}
   .small3 .tile{display:flex;flex-direction:column;justify-content:center;padding:18px 20px}
   .tile>.shape{position:absolute;right:14px;bottom:-20px;width:116px;height:116px;margin:0;color:var(--y)}
   .small3 h2{font-size:16px}.small3 .big{font-size:52px}.small3 .long{font-size:44px}
   .hero{padding:24px 26px;display:grid;grid-template-columns:minmax(200px,auto) 1fr;gap:0 28px;align-items:end}
   .hero .cols{margin-top:0}
   .hero>div:first-child{align-self:stretch;display:flex;flex-direction:column}.hero .big{margin-top:auto}
-  .cols .pile{height:240px}.daily .pile{height:120px}
+  .cols .pile{height:240px}.daily .pile{height:120px}.hourly .pile{height:190px}
 }
 .facts{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:0 0 24px;font-size:15px}
 .facts dt{opacity:.75}.facts dd{margin:0;text-align:right;overflow-wrap:anywhere}
@@ -195,7 +197,7 @@ h1:focus{outline:none}
 <body class="paper" data-page="home">
 <main>
   <a class="logo" href="./"><img src="logo-black.svg" alt="Nxxtup" width="409.1" height="100"></a>
-  <h1 id="top" tabindex="-1">Admin</h1>
+  <div class="head"><h1 id="top" tabindex="-1">Admin</h1><div id="when"></div></div>
   <div id="say"><p>Loading</p></div>
 </main>
 <dialog id="panel" aria-labelledby="ptitle">
@@ -216,7 +218,7 @@ const day = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "
 const uk = (d, o) => new Date(d).toLocaleString("en-GB", { timeZone: "Europe/London", ...o });
 const date = d => uk(d, { day: "numeric", month: "short" }), moment = d => uk(d, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 const earlier = (d, n) => new Date(new Date(d + "T00:00:00Z") - n * 864e5).toISOString().slice(0, 10);
-const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const count = (n, word) => `${n.toLocaleString("en-GB")} ${word}${n === 1 ? "" : "s"}`;
 const song = id => window.CHANNEL.find(v => v.id === id) || { title: "No longer on the channel", artist: "" };
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem("nxtup." + k)); localStorage.setItem("nxtup." + k, JSON.stringify(v)); } catch { return null; } };
 
@@ -230,7 +232,7 @@ function draw(data) { if (data.ask) door(data.ask); else page(data); }
 
 // ---- The password
 function door(kind) {
-  document.querySelector(".tabs")?.remove(); document.body.classList.remove("admin"); $("top").textContent = "Admin"; sheet.close();
+  document.querySelector(".tabs")?.remove(); document.body.classList.remove("admin"); $("top").textContent = "Admin"; $("when").hidden = true; sheet.close();
   const fresh = kind === "new", input = el("input", null), go = el("button", fresh ? "Save" : "Open", [], "main"), wrong = el("p", "", [], "wrong");
   // A hidden name helps the browser save the password under the right entry.
   const user = Object.assign(el("input", null), { type: "text", name: "username", autocomplete: "username", value: "Nxxtup admin", hidden: true });
@@ -284,21 +286,25 @@ function finder(hint, act) {
   input.setAttribute("aria-label", hint); input.addEventListener("input", () => act(input.value.trim().toLowerCase()));
   return el("div", null, [icon(FIND), input], "find");
 }
-function pages(rows, { row, words, hint, ranked, nothing, search = rows.length > 5 }) {
+const tableOf = (head, body) => el("table", null, [el("thead", null, [el("tr", null, head.map(t => el("th", t)))]), body]);
+const big = n => n.toLocaleString("en-GB");
+const short = n => n < 1000 ? String(n) : n.toLocaleString("en-GB", { notation: "compact", maximumFractionDigits: n < 1e4 ? 1 : 0 }); // over a narrow bar
+const cells = row => el("tr", null, row.map(t => el("td", typeof t === "number" ? big(t) : t)));
+function pages(rows, { row, words, hint, ranked, nothing, head, per = PAGE, search = !head && rows.length > 5 }) {
   let hits = rows, from = 0;
-  const list = el("ol", null, [], ranked ? "plain ranked" : "plain"), said = el("span", ""), turn = el("div", null, [], "turn"); said.setAttribute("role", "status");
+  const list = head ? el("tbody", null) : el("ol", null, [], ranked ? "plain ranked" : "plain"), said = el("span", ""), turn = el("div", null, [], "turn"); said.setAttribute("role", "status");
   const step = (n, label, d) => { const b = tap(null, () => { from += n; fill(); const box = list.closest(".pbody"); if (list.getBoundingClientRect().top < 0 || box) list.scrollIntoView({ block: "start" }); }); b.append(icon(d)); b.setAttribute("aria-label", label); return b; };
-  const last = step(-PAGE, "Page before", LEFT), next = step(PAGE, "Next page", RIGHT);
+  const last = step(-per, "Page before", LEFT), next = step(per, "Next page", RIGHT);
   turn.append(said, el("div", null, [last, next]));
   function fill() {
-    list.replaceChildren(...hits.slice(from, from + PAGE).map(row));
+    list.replaceChildren(...hits.slice(from, from + per).map(row));
     if (!hits.length) list.replaceChildren(el("li", null, [none(rows.length ? "Nothing found." : nothing)]));
-    turn.hidden = hits.length <= PAGE; last.disabled = !from; next.disabled = from + PAGE >= hits.length;
-    said.textContent = `${from + 1} to ${Math.min(from + PAGE, hits.length)} of ${hits.length}`;
+    turn.hidden = hits.length <= per; last.disabled = !from; next.disabled = from + per >= hits.length;
+    said.textContent = `${from + 1} to ${Math.min(from + per, hits.length)} of ${hits.length}`;
   }
   const filter = q => { hits = rows.filter(x => words(x).toLowerCase().includes(q)); from = 0; fill(); };
   fill();
-  const all = el("div", null, [...(search ? [finder(hint, filter)] : []), list, turn]);
+  const all = el("div", null, [...(search ? [finder(hint, filter)] : []), head ? tableOf(head, list) : list, turn]);
   all.filter = filter;
   return all;
 }
@@ -420,10 +426,9 @@ function page(data) {
   const long = (d, o) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { ...o, timeZone: "UTC" });
   const UNITS = {
     day: { tab: "Day", now: today, step: (d, n) => earlier(d, -n), title: d => long(d, { weekday: "short", day: "numeric", month: "short" }), slot: d => day(d).split(" "), days: 0, full: "Full day", live: "Today so far" },
-    week: { tab: "Week", now, step: (d, n) => earlier(d, -7 * n), title: d => `${day(d)} to ${day(earlier(d, -6))}`, slot: d => day(d).split(" "), days: 7, full: "Full week", live: "This week so far" },
+    week: { tab: "Week", now, step: (d, n) => earlier(d, -7 * n), title: d => { const end = earlier(d, -6); return `${d.slice(5, 7) === end.slice(5, 7) ? +d.slice(8) : day(d)} to ${day(end)}`; }, slot: d => day(d).split(" "), days: 7, full: "Full week", live: "This week so far" },
     month: { tab: "Month", now: today.slice(0, 8) + "01", step: shift, title: d => long(d, { month: "long", year: "numeric" }), slot: d => [long(d, { month: "short" }), d.slice(0, 4)], days: 31, full: "Full month", live: "This month so far" }
   };
-  const began = Object.keys(visits).sort()[0]; // the first day anything was counted
   let unit = Object.hasOwn(UNITS, store("adminUnit")) ? store("adminUnit") : "week", at = UNITS[unit].now;
   const land = new Intl.DisplayNames("en-GB", { type: "region" }), placeName = n => n === "ZZ" ? "Elsewhere" : n.includes("/") ? n.slice(3) : n === "GB" ? "UK" : land.of(n);
   const DATES = "M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8";
@@ -436,7 +441,7 @@ function page(data) {
   function calendar(first) {
     const U = UNITS[unit], months = unit === "month", box = el("div", null, [], "cal"), got = new Map(periods[unit].map(x => [x.at, x.visitors]));
     let page = months ? at.slice(0, 4) + "-01-01" : at.slice(0, 8) + "01";
-    const choose = d => { at = d; sheet.close(); drawVisitors(); weekly.querySelector(".which").focus({ preventScroll: true }); };
+    const choose = d => { at = d; sheet.close(); drawVisitors(); $("when").querySelector(".which").focus({ preventScroll: true }); };
     const cell = (d, text, inside) => {
       const n = got.get(d) || 0, b = tap(text, () => choose(d)); b.append(...inside(n)); b.disabled = d < first || d > U.now;
       b.setAttribute("aria-label", `${U.title(d)}${b.disabled ? "" : `, ${count(n, "visitor")}`}`); if (d === at) b.setAttribute("aria-current", "true"); if (d === U.now) b.classList.add("nowbox"); return b;
@@ -456,7 +461,7 @@ function page(data) {
           : el("div", null, days(d).map(x => here(x) ? cell(x, num(x), many) : el("span", null)), "days")));
         for (const b of box.querySelectorAll(":scope > button")) b.classList.add("wk");
       }
-      box.append(el("p", unit === "week" ? "Tap a week." : `The small number is visitors that ${unit}.`, [], "aside"));
+      if (unit !== "week") box.append(el("p", "Small numbers are visitors", [], "aside"));
       if (at !== U.now) box.append(tap(unit === "day" ? "Today" : `This ${unit}`, () => choose(U.now), "linkish"));
       if (keep) (box.querySelector(`[data-turn="${keep}"]:not(:disabled)`) || box.querySelector("button:not(:disabled)"))?.focus({ preventScroll: true });
     }
@@ -473,7 +478,7 @@ function page(data) {
     }), "kinds");
     const which = tap(null, () => calendar(first), "which"); which.dataset.hold = "date"; which.setAttribute("aria-label", `${U.title(at)}. Pick another ${unit}`);
     which.append(icon(DATES), el("span", U.title(at), [el("small", live ? U.live : U.full)]));
-    const pick = el("div", null, [move(-1, `${U.tab} before`, LEFT), which, move(1, `${U.tab} after`, RIGHT)], "pick");
+    $("when").replaceChildren(el("div", null, [move(-1, `${U.tab} before`, LEFT), which, move(1, `${U.tab} after`, RIGHT)], "pick"));
 
     // Eight of them, sliding only when an older one is picked. New ones fill in from the left.
     const oldest = U.step(U.now, -7), start = first > oldest ? first : at < oldest ? at : oldest, slots = Array.from({ length: 8 }, (_, i) => U.step(start, i));
@@ -481,7 +486,7 @@ function page(data) {
     for (const x of slots) {
       const g = get(x), old = g.visitors - g.new, later = x > U.now, [d, m] = U.slot(x), pile = el("span", null, [], "pile");
       const part = (n, cls) => { const i = el("i", null, [], cls); i.style.height = Math.max(3, n / most * 82) + "%"; return i; };
-      if (g.visitors) pile.append(el("em", String(g.visitors)), ...(old ? [part(old, "old")] : []), ...(g.new ? [part(g.new, "new")] : []));
+      if (g.visitors) pile.append(el("em", short(g.visitors)), ...(old ? [part(old, "old")] : []), ...(g.new ? [part(g.new, "new")] : []));
       const col = later ? el("div", null, [], "later") : tap(null, () => { at = x; drawVisitors(); });
       col.append(pile, el("span", d, [el("br", null), m], "when"));
       if (!later) {
@@ -493,20 +498,20 @@ function page(data) {
       cols.append(col);
     }
     cols.append(tip);
-    const rate = at === first ? (began ? `Counting began on ${day(began)}.` : "") : w.back !== null && was.visitors ? `${Math.min(100, Math.round(w.back / was.visitors * 100))}% of the visitors from the ${unit} before came back${live ? " so far" : ""}.` : "";
-    const hero = el("section", null, [el("div", null, [el("h2", w.visitors === 1 ? "Visitor" : "Visitors"), el("strong", String(w.visitors), [], w.visitors > 999 ? "big long" : "big"),
-      el("div", null, [el("span", `${w.new} new`), el("span", `${back} came back`, [], "old")], "key"), ...(rate ? [el("p", rate, [], "rate")] : []), el("p", `Came back: here ${unit === "day" ? "on" : "in"} an earlier ${unit} too. One person on a phone and a laptop is two visitors.`, [], "rate")]), cols], "tile hero");
+    const rate = at !== first && w.back !== null && was.visitors ? `${Math.min(100, Math.round(w.back / was.visitors * 100))}% of the ${unit} before came back` : "";
+    const hero = el("section", null, [el("div", null, [el("h2", w.visitors === 1 ? "Visitor" : "Visitors"), el("strong", big(w.visitors), [], w.visitors > 999 ? "big long" : "big"),
+      el("div", null, [el("span", `${big(w.new)} new`), el("span", `${big(back)} came back`, [], "old")], "key"), ...(rate ? [el("p", rate, [], "rate")] : [])]), cols], "tile hero");
 
-    const change = k => at === first ? "" : w[k] === was[k] ? "Same as before" : `${Math.abs(w[k] - was[k])} ${w[k] > was[k] ? "more" : "fewer"} than before`;
-    const tile = (title, k, shape) => el("section", null, [sheet.shape(shape), el("h2", title), el("strong", String(w[k]), [], w[k] > 999 ? "big long" : "big"), ...(change(k) ? [el("p", change(k))] : [])], "tile");
-    const three = el("div", null, [tile("Votes", "votes", "heart"), tile("Songs watched", "plays", "play"), tile("Sign-ups", "joined", "you")], "small3");
+    const change = k => at === first ? "" : w[k] === was[k] ? "" : `${w[k] > was[k] ? "+" : "−"}${big(Math.abs(w[k] - was[k]))}`;
+    const tile = (title, k, shape) => el("section", null, [sheet.shape(shape), el("h2", title), el("strong", big(w[k]), [], w[k] > 999 ? "big long" : "big"), ...(change(k) ? [Object.assign(el("p", change(k)), { title: `Compared with the ${unit} before` })] : [])], "tile");
+    const three = el("div", null, [tile("Votes", "votes", "heart"), tile("Watched", "plays", "play"), tile("Sign-ups", "joined", "you")], "small3");
 
     // A week shows its seven days, a month all of its days with a date under every seventh.
     const dates = Array.from({ length: U.days }, (_, i) => earlier(at, -i)).filter(d => unit === "week" || d.slice(0, 7) === at.slice(0, 7)), top = Math.max(1, ...dates.map(d => visits[d] || 0));
     let hourly;
     const daily = el("section", null, [el("h2", "Visits by day"), el("div", null, dates.map((d, i) => {
       const n = visits[d] || 0, pile = el("span", null, [], "pile"), later = d > today, col = el("div", null, [pile, el("span", unit === "week" ? long(d, { weekday: "short" }) : i % 7 ? "" : String(i + 1), [], "when")], later ? "later" : "");
-      if (!later) { if (unit === "week") pile.append(el("em", String(n))); if (n) { const b = el("i", null); b.style.height = Math.max(3, n / top * 74) + "%"; pile.append(b); } col.title = `${day(d)}: ${count(n, "visit")}`; }
+      if (!later) { if (unit === "week") pile.append(el("em", short(n))); if (n) { const b = el("i", null); b.style.height = Math.max(3, n / top * 74) + "%"; pile.append(b); } col.title = `${day(d)}: ${count(n, "visit")}`; }
       return col;
     }), unit === "month" ? "cols many" : "cols")], "tile daily");
     // A day also shows what happened in each hour, newest first. Visitors have a chart too, from when they were counted by hour.
@@ -517,40 +522,41 @@ function page(data) {
       const got = new Map(busy.map(([h, n]) => [+h.slice(11), n])), peak = Math.max(1, ...got.values()), counted = from && at >= from;
       const chart = () => el("div", null, Array.from({ length: 24 }, (_, h) => {
         const n = got.get(h) || 0, pile = el("span", null, [], "pile"), col = el("div", null, [pile, el("span", h % 6 ? "" : clock(h), [], "when")], live && h > hourOf(new Date()) ? "later" : "");
-        if (n) { const b = el("i", null); b.style.height = Math.max(3, n / peak * 74) + "%"; pile.append(el("em", String(n)), b); }
+        if (n) { const b = el("i", null); b.style.height = Math.max(3, n / peak * 74) + "%"; pile.append(...(n === peak ? [el("em", big(n))] : []), b); }
         col.title = `${clock(h)}: ${count(n, "visitor")}`; return col;
       }), "cols many");
       // An hour from before the count began shows a dash, not a nought.
       const visitorsAt = (h, n) => counted && (at > from || +h.slice(11) >= hourOf(hoursFrom)) ? n : "–";
-      const rows = busy.map(([h, n, ...rest]) => el("tr", null, [clock(+h.slice(11)), visitorsAt(h, n), ...rest].map(t => el("td", String(t)))));
-      hourly = el("section", null, [el("h2", "By hour"),
-        ...(live && counted ? [el("p", `${count(recent.visitors, "visitor")} since ${clock(hourOf(recent.from))}`)] : []), ...(counted ? [chart()] : []),
-        rows.length ? el("table", null, [el("thead", null, [el("tr", null, ["UK time", "Visitors", "Votes", "Sign-ups", "Joins"].map(t => el("th", t)))]), el("tbody", null, rows)]) : el("p", live ? "Nothing yet today." : "Nothing that day."),
-        ...(busy.length && at === (from || today) ? [el("p", from ? `Visitors counted by hour from ${clock(hourOf(hoursFrom))}.` : "Visitors by hour start with the next one.")] : [])], "tile daily hourly");
+      const HEAD = ["UK time", "Visitors", "Votes", "Sign-ups", "Joins"], rows = busy.map(([h, n, ...rest]) => [clock(+h.slice(11)), visitorsAt(h, n), ...rest]), few = 5;
+      const more = tap(`Show all ${rows.length} hours`, () => open(U.title(at), el("div", null, [pages(rows, { head: HEAD, row: cells, per: 24 })], "hours")), "linkish"); more.dataset.hold = "hours";
+      const words = el("div", null, [el("h2", "By hour"), ...(live && counted ? [el("p", `${count(recent.visitors, "visitor")} since ${clock(hourOf(recent.from))}`)] : []), ...(counted ? [chart()] : [])]);
+      const list = el("div", null, [...(rows.length ? [tableOf(HEAD, el("tbody", null, rows.slice(0, few).map(cells))), ...(rows.length > few ? [more] : [])] : [el("p", live ? "Nothing yet today." : "Nothing that day.")]),
+        ...(busy.length && from && at === from ? [el("p", `Visitors from ${clock(hourOf(hoursFrom))}`)] : [])]);
+      // A day from before the hourly count, with nothing else in it, has no card.
+      if (rows.length || counted || live) hourly = el("section", null, [words, list], "tile daily hourly");
     }
     const best = (title, x, word, nothing) => el("div", null, [el("h2", title), ...(x ? [el("strong", song(x[0]).title), el("p", `${song(x[0]).artist}${song(x[0]).artist ? ", " : ""}${count(+x[1], word)}`)] : [el("p", nothing)])]);
-    const tops = el("section", null, [best("Most voted", w.voted, "vote", "No votes."), best("Most watched", w.watched, "time", "Nothing watched.")], U.days || hourly ? "tile tops" : "tile tops across");
+    const tops = el("section", null, [best("Most voted", w.voted, "vote", "No votes."), best("Most watched", w.watched, "time", "Nothing watched.")], "tile tops");
 
     // Devices and places. Nothing shows until there are enough visitors that nobody can be picked out.
     const PHONE = "M9 2.5h6a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zM11 18.5h2", PIN = "M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z";
     const marks = { iPhone: PHONE, Android: PHONE, Windows: "M3 4.5h18v12H3zM8 20h8", "Mac or iPad": "M5 5h14v11H5zM2 19.5h20" };
     const split = (title, got, says) => {
       const s = el("section", null, [el("h2", title)], "tile split"), left = w.visitors - (got?.all || 0);
-      if (!got?.rows) s.append(el("p", `Shows from ${least} counted visitors, so nobody can be picked out. ${got?.all || 0} so far.`));
+      if (!got?.rows) s.append(el("p", `Shows from ${least} visitors`));
       else {
-        s.append(el("ul", null, got.rows.map(([n, many]) => { const b = el("i", null); b.style.width = many / got.rows[0][1] * 100 + "%"; return el("li", null, [...(marks[n] || title === "Places" ? [icon(marks[n] || PIN)] : []), el("span", says(n)), el("b", String(many)), b]); })));
-        if (left > 0) s.append(el("p", `${left} more came before we counted this.`));
+        s.append(el("ul", null, got.rows.map(([n, many]) => { const b = el("i", null); b.style.width = many / got.rows[0][1] * 100 + "%"; return el("li", null, [...(marks[n] || title === "Places" ? [icon(marks[n] || PIN)] : []), el("span", says(n)), el("b", big(many)), b]); })));
+        if (left > 0) s.append(el("p", `${big(left)} not known`));
       }
       return s;
     };
     const two = el("div", null, [split("Devices", w.device, n => n), split("Places", w.place, n => placeName(n) + (n.length === 2 && w.place.rows.some(([o]) => o.startsWith(n + "/")) ? ", elsewhere" : ""))], "halves");
 
-    const table = el("details", null, [el("summary", `See every ${unit} as a table`), el("div", null, [el("table", null, [
-      el("thead", null, [el("tr", null, [unit === "week" ? "Week of" : U.tab, "Visitors", "New", "Came back", "Votes", "Watched", "Sign-ups"].map(t => el("th", t)))]),
-      el("tbody", null, all.map(x => get(x.at)).map(x => el("tr", null, [unit === "month" ? U.slot(x.at).join(" ") : day(x.at), x.visitors, x.new, x.visitors - x.new, x.votes, x.plays, x.joined].map(t => el("td", String(t))))))])])], "asTable");
-    table.open = !!weekly.querySelector("details")?.open;
-    weekly.replaceChildren(kinds, pick, el("div", null, [hero, three, ...(U.days ? [daily] : hourly ? [hourly] : []), tops, two], "tilesin"), el("p", "Places are a guess from the internet connection. The browser you open this page in is never counted, so your own visits don't change the numbers.", [], "aside"), table, el("p", null, [tap("Numbers for Claude", () => forClaude(), "linkish")], "aside"));
-    if (hold) (weekly.querySelector(`[data-hold="${hold}"]:not(:disabled)`) || weekly.querySelector(`[data-hold="${at}"]`))?.focus({ preventScroll: true });
+    const every = tap(`See every ${unit}`, () => open(`Every ${unit}`, el("div", null, [pages(all.map(x => get(x.at)), { head: [unit === "week" ? "Week of" : U.tab, "Visitors", "New", "Came back", "Votes", "Watched", "Sign-ups"],
+      row: x => cells([unit === "month" ? U.slot(x.at).join(" ") : day(x.at), x.visitors, x.new, x.visitors - x.new, x.votes, x.plays, x.joined]) })], "asTable")), "linkish"); every.dataset.hold = "every";
+    if (![w.device, w.place].some(g => g?.rows)) two.classList.add("bare");
+    weekly.replaceChildren(kinds, el("div", null, [hero, three, ...(U.days ? [daily] : hourly ? [hourly] : []), tops, two], "tilesin"), el("p", "A visitor is one browser. Yours is not counted.", [], "aside"), el("p", null, [every, tap("Numbers for Claude", () => forClaude(), "linkish")], "foot"));
+    if (hold) (document.querySelector(`main [data-hold="${hold}"]:not(:disabled)`) || weekly.querySelector(`[data-hold="${at}"]`))?.focus({ preventScroll: true });
   }
   drawVisitors();
 
@@ -563,7 +569,7 @@ function page(data) {
   };
   const go = tab => {
     if (!Object.hasOwn(views, tab)) tab = "Fans";
-    store("adminTab", tab); $("top").textContent = tab; say.replaceChildren(...views[tab][1]); scrollTo(0, 0);
+    store("adminTab", tab); $("top").textContent = tab; $("when").hidden = tab !== "Visitors"; say.replaceChildren(...views[tab][1]); scrollTo(0, 0);
     for (const b of tabs) b.toggleAttribute("aria-current", b.value === tab), b.value === tab && b.setAttribute("aria-current", "page");
   };
   const tabs = Object.entries(views).map(([t, [d]]) => { const b = tap(null, () => { go(t); $("top").focus({ preventScroll: true }); }); b.value = t; b.append(icon(d), t); return b; });
