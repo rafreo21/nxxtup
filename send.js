@@ -1,14 +1,13 @@
 "use strict";
 // Sharing, and the "You called it" badge with its picture. Used by the main page and the profile page.
-// ---- Sharing. Every Share button opens the same small row of apps. A web page can only hand a phone's share menu
+// ---- Sharing. Every Share button opens the same sheet of apps. A web page can only hand a phone's share menu
 // a picture or a link and hope, as each app keeps what it likes: Snapchat and Instagram drop the link. So the apps
 // with an address of their own get the link that way, "Picture" sends the picture alone, and the link is copied as
-// the row opens, ready to paste in a story. `file` is the picture, or a promise of it.
+// the sheet opens, ready to paste in a story. `file` is the picture, or a promise of it. `back` goes to the sheet
+// the button was in, as { text, go }.
 const onPhone = () => /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || apple;
 async function copyLink(url) { try { await navigator.clipboard.writeText(url); return true; } catch { return false; } }
-function shareIt(button, text, url, file) {
-  const open = button.parentElement.querySelector(".places");
-  if (open) { open.remove(); button.setAttribute("aria-expanded", "false"); return; }
+function shareIt(button, text, url, file, back) {
   const make = (tag, cls, more) => Object.assign(document.createElement(tag), { className: cls }, more), sent = encodeURIComponent, both = sent(`${text} ${url}`);
   const list = make("div", "places"), said = make("p", "said1"), art = icon => `<svg aria-hidden="true"${icon[0] === "i" ? ' class="ic"' : ""}><use href="#${icon}"/></svg>`;
   const app = (name, icon, href) => make("a", "", { href, target: "_blank", rel: "noopener", innerHTML: `${art(icon)}<span>${name}</span>` });
@@ -33,8 +32,17 @@ function shareIt(button, text, url, file) {
     app("Facebook", "s-facebook", `https://www.facebook.com/sharer/sharer.php?u=${sent(url)}`),
     copy, navigator.share && act("More", "i-more", () => menu(() => ({ text, url }))), said
   ].filter(Boolean));
-  button.setAttribute("aria-expanded", "true"); button.parentElement.append(list);
-  copied().then(() => list.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  copied();
+  // The top shows the picture that goes with the link
+  const [, kind, id, voted] = new URL(url).pathname.split("/").concat(url.includes("?vote") ? "vote&" : ""), top = make("div", "who1");
+  const pic = make("img", "sent", { alt: "", src: `/card/${kind === "s" ? id : kind}?${voted}square`, onerror() { this.remove(); } });
+  const title = make("h2", "", { id: "ptitle", tabIndex: -1, textContent: "Share" }), box = document.getElementById("panel"), put = (id, ...all) => document.getElementById(id).replaceChildren(...all);
+  top.append(pic, title);
+  if (back) { const b = make("button", "goback", { type: "button", innerHTML: `${art("i-back")}<span></span>` }); b.lastChild.textContent = back.text; b.addEventListener("click", back.go); top.prepend(b); }
+  document.dispatchEvent(new Event("sharing")); // whatever the sheet was showing stops redrawing itself
+  box.classList.remove("big"); box.classList.add("short"); delete box.dataset.of;
+  put("whose", top); put("pbody", list); put("pfoot"); document.getElementById("pfoot").hidden = true;
+  sheet.open(button); title.focus({ preventScroll: true });
 }
 // Links go through /s/, so the preview in a chat app names the song. See api/link.js.
 const songUrl = (v, voted) => `${location.origin}/s/${v.id}${voted ? "?vote" : ""}`;
@@ -106,11 +114,11 @@ const calledButton = (text, icon, act, cls = "") => {
   if (cls.includes("quiet")) { b.title = text; b.setAttribute("aria-label", text); } else b.append(Object.assign(document.createElement("span"), { textContent: text }));
   b.addEventListener("click", act); return b;
 };
-const shareCalled = v => e => shareIt(e.currentTarget, calledWords(v), songUrl(v, true), badgeCard(v));
+const shareCalled = (v, back) => e => shareIt(e.currentTarget, calledWords(v), songUrl(v, true), badgeCard(v), back);
 function drawCalled(box, all, more) {
   box.hidden = !all.length;
   const key = all.map(v => v.id).join();
-  if (box.dataset.key === key) return; // an open share menu stays open
+  if (box.dataset.key === key) return;
   box.dataset.key = key;
   if (!all.length) return box.replaceChildren();
   const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls || "" }), v = all[0];
@@ -120,12 +128,12 @@ function drawCalled(box, all, more) {
   if (all.length > 1) { const b = el("button", `and ${all.length - 1} more`, "rest"); b.type = "button"; b.addEventListener("click", more); acts.append(b); }
   box.replaceChildren(Object.assign(new Image(), { src: "badge-yellow.webp", width: 104, height: 104, alt: "" }), words, acts);
 }
-function calledList(all) {
+function calledList(all, go) {
   const list = Object.assign(document.createElement("ol"), { className: "folk" });
   list.append(...all.map(v => {
     const li = document.createElement("li"), words = document.createElement("span");
     words.append(Object.assign(document.createElement("b"), { textContent: v.title }), v.artist);
-    const b = calledButton(`Share ${v.title}`, "share", shareCalled(v), "quiet");
+    const b = calledButton(`Share ${v.title}`, "share", shareCalled(v, { text: "You called it", go }), "quiet");
     li.append(words, b); return li;
   }));
   return list;

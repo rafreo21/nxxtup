@@ -688,7 +688,6 @@ async function showCard(v, row) {
   $("cardTitle").textContent = `You voted for ${v.title}`;
   $("cardRank").textContent = inTen ? `Now No.\u00a0${place}` : "Not in the Top 10 yet";
   $("art").alt = `Picture that says: I voted for ${v.title} by ${v.artist}`;
-  $("card").querySelector(".places")?.remove();
   hideCard();
   $("joined").textContent = welcome; $("joined").hidden = !welcome; welcome = "";
   (row?.isConnected ? row : $("after")).append($("card"));

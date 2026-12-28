@@ -103,6 +103,7 @@
     busy = false; $("panel").removeAttribute("aria-busy"); drawAll();
     if (wrong) { const w = p(wrong, "wrong"); w.setAttribute("role", "alert"); $("pfoot").prepend(w); }
   };
+  document.addEventListener("sharing", () => { detail = null; });
   $("panel").addEventListener("close", () => { if (!$("panel").open) { detail = null; $("panel").classList.remove("big"); } });
 
   // ---- Battles
@@ -271,7 +272,7 @@
       tabs.append(...data.battles.map(x => button(x.friend ? x.friend.name || "Friend" : "Waiting", () => { open = x.id; drawAll(); }, { on: x === b })));
     }
     const fresh = button("New battle", begin); fresh.className = "leave";
-    const send = main => button("Share", e => shareIt(e.currentTarget, "I've picked my Top 3 on Nxxtup. Think yours can beat it?", link("battle", b.share || b.id)), { main, ic: "share" });
+    const send = main => button("Share", e => shareIt(e.currentTarget, "I've picked my Top 3 on Nxxtup. Think yours can beat it?", link("battle", b.share || b.id), null, { text: "Battle", go: () => more("battle") }), { main, ic: "share" });
     if (!b.friend) {
       const pic = !data.photo && make("div", "sender"); if (pic) pic.append(mine("Add your picture"));
       return { title: "Send it to a friend", sub: "One link, for all your friends", inside: [tabs, songList(b.songs.map(s => ({ id: s.id }))), pic],
@@ -407,7 +408,7 @@
     return {
       top: block(c.fans, c.fans === 1 ? "person" : "people"), title: c.name, sub: backing(c),
       inside: [c.unseen && p(`Only you see your name here. ${SEEN} 13+`, "small"), people(c, () => more("crew"), null)],
-      acts: [button("Invite", e => shareIt(e.currentTarget, `Join ${c.name} on Nxxtup. We're backing ${c.artist}.`, link("crew", c.id)), { main: true, ic: "share" }),
+      acts: [button("Invite", e => shareIt(e.currentTarget, `Join ${c.name} on Nxxtup. We're backing ${c.artist}.`, link("crew", c.id), null, { text: c.name, go: () => more("crew") }), { main: true, ic: "share" }),
         c.unseen && button("Show my name", inSheet(() => call("join", { id: c.id, first: data.name || undefined, open: true }))), leave()]
     };
   }
@@ -428,7 +429,8 @@
   // ---- The badge. send.js draws it, so it looks the same on the profile page.
   function drawBadge() {
     const all = data.called.map(c => byId(c.song)).filter(Boolean);
-    drawCalled($("called"), all, e => fill(e, "You called it", { extra: true, seen: "", inside: () => [calledList(all)] }));
+    const list = from => fill({ currentTarget: from }, "You called it", { extra: true, seen: "", inside: () => [calledList(all, () => list(from))] });
+    drawCalled($("called"), all, e => list(e.currentTarget));
   }
 
   function drawAll() { if (!data) return; if (chart) { $("social").hidden = false; drawBadge(); } drawBattle(); drawCrew(); if (detail && $("panel").open) more(detail); }

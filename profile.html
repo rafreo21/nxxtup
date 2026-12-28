@@ -368,7 +368,7 @@ function showMails() {
 // `at` is the device whose buttons just changed, so the keyboard stays there.
 function fill(at) {
   if (showing === "edit") return fillEdit();
-  if (showing === "called") { $("ptitle").textContent = "You called it"; if (!$("pbody").firstChild) $("pbody").append(calledList(calls())); return; }
+  if (showing === "called") { $("ptitle").textContent = "You called it"; if (!$("pbody").firstChild) $("pbody").append(calledList(calls(), () => openPanel("called"))); return; }
   const songs = showing === "songs", list = el("ol", "", songs ? "liked" : "devices");
   $("ptitle").textContent = songs ? "Songs you voted for" : "Connected devices";
   list.append(...(songs ? me.likes.map(song).filter(Boolean).map(likedRow) : devices.map(device)));
@@ -379,8 +379,9 @@ function fill(at) {
 function openPanel(what) {
   showing = what; sure = failed = ""; $("panel").classList.remove("mate", "short", "big"); delete $("panel").dataset.of; $("pfoot").hidden = true;
   $("whose").replaceChildren(Object.assign(el("h2"), { id: "ptitle", tabIndex: -1 }));
-  $("pbody").replaceChildren(); fill(); $("pbody").scrollTop = 0; $("panel").style.transform = ""; sheet.pin(); $("panel").showModal(); $("ptitle").focus();
+  $("pbody").replaceChildren(); fill(); $("pbody").scrollTop = 0; $("panel").style.transform = ""; if (!$("panel").open) { sheet.pin(); $("panel").showModal(); } $("ptitle").focus();
 }
+document.addEventListener("sharing", () => { showing = null; $("panel").classList.add("mate"); });
 $("panel").addEventListener("close", () => { if (!$("panel").open) { showing = null; $("panel").classList.add("mate"); } });
 $("mine").addEventListener("click", () => { openPanel("devices"); if (!busy) call("me").then(() => { if (showing === "devices" && !sure) draw(); }, () => {}); }); // the newest list, not the one from when the page opened
 $("panel").addEventListener("click", e => { if (e.target === $("panel")) $("panel").close(); }); // the dark part around it

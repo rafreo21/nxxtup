@@ -84,13 +84,13 @@ body:not(.on) :is(.acts,.said){visibility:hidden}
 .card p b{display:block;font-size:20px;font-weight:850;line-height:1.2}
 .cardacts{display:flex;flex-wrap:wrap;gap:8px}
 .quiet{width:44px;min-height:44px;padding:0;border-color:transparent;background:none}
-/* Where to share: the same row under every Share button. */
-.places,.pfoot .places{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));align-items:stretch;gap:6px;flex:1 0 100%;max-width:380px;margin-top:10px}
-.places a,.places button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:58px;padding:7px 2px;border:1.5px solid var(--k);border-radius:8px;background:var(--w);color:var(--k);font-size:12px!important;font-weight:400;line-height:1.1;text-decoration:none;white-space:nowrap}
+/* Where to share: the same sheet for every Share button. */
+.places{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px}
+.places a,.places button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;min-width:0;padding:4px 0;border:0;border-radius:8px;background:none;color:var(--k);font-size:13px;font-weight:400;line-height:1.1;text-decoration:none;white-space:nowrap}
 .places [hidden]{display:none}
-.places svg{width:22px;height:22px;fill:currentColor}
+.places svg{box-sizing:border-box;width:56px;height:56px;padding:15px;border:1.5px solid var(--k);border-radius:50%;fill:currentColor}
 .places svg.ic{fill:none}
-.places .said1{grid-column:1/-1;margin:2px 0 0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.places .said1{grid-column:1/-1;margin:2px 0 0;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 .acts{flex-wrap:wrap}
 /* The question before a first vote. */
 .card{flex-wrap:wrap}
@@ -413,7 +413,7 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 .paper p+p{margin-top:10px}
 .paper .logo{display:inline-block;visibility:visible;color:var(--k)}
 /* Sharing */
-@media(hover:hover){.places :is(a,button):hover{background:var(--k);color:var(--w)}.quiet:hover:not(:disabled){background:var(--y)}}
+@media(hover:hover){.places :is(a,button):hover{background:none!important;color:var(--k)!important}.places :is(a,button):hover svg{background:var(--k);color:var(--w)}.quiet:hover:not(:disabled){background:var(--y)}}
 /* ---- Profiles */
 .mug{flex:none;display:grid;place-items:center;overflow:hidden;width:44px;height:44px;border-radius:50%;background:var(--k);color:var(--y);font-size:20px;font-weight:900;font-stretch:112%;line-height:1}
 .mug img{display:block;width:100%;height:100%;object-fit:cover}
@@ -556,7 +556,6 @@ section.called:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:
 .called .big{margin:2px 0 4px;color:var(--y);font-size:clamp(26px,4.4vw,38px);font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1;overflow-wrap:anywhere}
 .called p{margin:0;font-size:15px}
 .called .cardacts{align-items:center;margin:0}
-.called .cardacts:has(.places){flex-basis:100%}
 .called .main{border-color:var(--y);background:var(--y);color:var(--k)}
 .called .quiet{color:var(--w)}
 .called .rest{padding:6px 8px;border:0;background:none;color:var(--w);font-size:15px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
@@ -580,6 +579,7 @@ section.called:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:
 #panel .ptop:has(.who1){position:relative;align-items:flex-end;min-height:132px;padding-bottom:18px;background:var(--y)}
 .ptop:has(.who1) #shut{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;margin:0;border-radius:50%;background:var(--w)}
 .who1{display:flex;align-items:center;gap:14px;min-width:0;font-size:28px;font-weight:900;font-stretch:112%;letter-spacing:-.03em;line-height:1;overflow-wrap:anywhere}
+.who1 .sent{flex:none;width:76px;height:76px;border-radius:8px}
 .who1 .mug{width:76px;height:76px;font-size:36px;letter-spacing:0}
 .who1 h2{font:inherit;letter-spacing:inherit}
 .goback{position:absolute;top:calc(14px + env(safe-area-inset-top));left:12px;max-width:calc(100% - 80px);min-height:44px;padding:4px 10px;border:0;background:none;font-size:15px;font-weight:600;letter-spacing:0;font-stretch:100%}
