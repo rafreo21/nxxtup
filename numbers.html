@@ -66,7 +66,7 @@ button.line:focus-visible{outline-offset:2px}
 .pick button{width:44px;min-height:44px;padding:0}
 .pick p{margin:0!important;min-width:150px;text-align:center;line-height:1.25}
 .pick small{display:block;font-size:14px;font-weight:400;opacity:.75}
-.board{display:grid;gap:12px}
+.tilesin{display:grid;gap:12px}
 .tile{border-radius:12px;padding:18px 20px;min-width:0}
 .tile h2{margin:0;font-size:16px;font-weight:500;letter-spacing:0;line-height:1.3;font-stretch:100%}
 .tile .big{display:block;font-weight:900;font-stretch:112%;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
@@ -123,7 +123,7 @@ button.line:focus-visible{outline-offset:2px}
 @media(max-width:699px){.two{flex-wrap:wrap}.two .find{flex:1 0 100%}.two .sort{flex:1 0 40%}.two .sort select{width:100%}}
 @media(min-width:700px){.two .sort select{max-width:220px}}
 @media(min-width:1000px){
-  .board{grid-template-columns:2fr 1fr;gap:16px}
+  .tilesin{grid-template-columns:2fr 1fr;gap:16px}
   .small3{grid-template-columns:1fr;gap:16px}
   .halves{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:16px}
   .across{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px}.tops.across>div+div{margin:0;padding:0 0 0 16px;border:0;border-left:1px solid rgb(255 250 240/.25)}
@@ -455,7 +455,7 @@ function page(data) {
       el("thead", null, [el("tr", null, [unit === "week" ? "Week of" : U.tab, "Visitors", "New", "Came back", "Votes", "Watched", "Sign-ups"].map(t => el("th", t)))]),
       el("tbody", null, all.map(x => get(x.at)).map(x => el("tr", null, [unit === "month" ? U.slot(x.at).join(" ") : day(x.at), x.visitors, x.new, x.visitors - x.new, x.votes, x.plays, x.joined].map(t => el("td", String(t))))))])])], "asTable");
     table.open = !!weekly.querySelector("details")?.open;
-    weekly.replaceChildren(kinds, pick, el("div", null, [hero, three, ...(U.days ? [daily] : []), tops, two], "board"), el("p", "Places are a guess from the internet connection. The browser you open this page in is never counted, so your own visits don't change the numbers.", [], "aside"), table);
+    weekly.replaceChildren(kinds, pick, el("div", null, [hero, three, ...(U.days ? [daily] : []), tops, two], "tilesin"), el("p", "Places are a guess from the internet connection. The browser you open this page in is never counted, so your own visits don't change the numbers.", [], "aside"), table);
     if (hold) (weekly.querySelector(`[data-hold="${hold}"]:not(:disabled)`) || weekly.querySelector(`[data-hold="${at}"]`))?.focus({ preventScroll: true });
   }
   drawVisitors();

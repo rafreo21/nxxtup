@@ -257,7 +257,7 @@ module.exports = async (req, res) => {
     if (body.about && body.do !== "use") await devices.remember(me, body.device, body.about);
     const extra = await job(body, me, req);
     const known = body.about && !extra?.out && body.do !== "forget" ? { devices: await devices.list(me, body.device) } : {};
-    res.status(200).json({ ...await mine(me), ...known, ...extra });
+    res.status(200).json({ ...await mine(me), ...known, ...extra, version: process.env.VERCEL_GIT_COMMIT_SHA || "" }); // see freshen() in profile.html
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message, need: e.need });
     console.error("Social failed:", e.code || e.name, e.message);
