@@ -1,5 +1,6 @@
 "use strict";
-// Friend battles, crews and the "I called it" badge, under the video on the Top 10 page.
+// Friend battles, crews and the "I called it" badge, under the video on the Top 10 page. The profile page uses the
+// same rows and sheets for battles and crews, and gives this file what app.js gives it on the Top 10 page.
 // The server does the scoring and decides who may see what. This only draws it.
 (() => {
   const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text ?? "" });
@@ -16,6 +17,7 @@
   const bare = (hint, el) => { el.placeholder = hint; el.setAttribute("aria-label", hint); return el; }; // the hint sits inside, still read out
   const fields = (...all) => { const d = make("div", "fields"); d.append(...all); return d; };
   const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const chart = $("ten"); // only the Top 10 page has the chart, the badge and the other votes
   const invited = { battle: params.get("battle"), crew: params.get("crew") };
 
   let data = null, busy = false;
@@ -27,7 +29,7 @@
     } catch { throw new Error("That did not work. Try again."); }
     if (!res.ok) throw Object.assign(new Error(answer.error), { status: res.status, need: answer.need });
     if (answer.out) { signOut(); throw new Error("This device was disconnected."); }
-    data = answer; return answer;
+    data = answer; window.heard?.(answer); return answer;
   }
   // A panel redraws itself, and says what went wrong in its own words. `keep` holds what was typed.
   function panel(id, view) {
@@ -284,11 +286,16 @@
     return {
       top, title: teamLine.battle(b)[0], sub: over ? "Finished" : soon ? "Starts Monday" : "Ends Sunday", inside: [tabs, two],
       acts: [over ? button("Rematch", begin, { main: true }) : button("Vote for my songs", () => {
-        const hearts = b.songs.map(s => document.querySelector(`#ten .heart[data-id="${s.id}"]`)).filter(Boolean);
-        const to = hearts.find(h => h.getAttribute("aria-pressed") !== "true") || hearts[0] || $("ten").querySelector(".heart");
-        sheet.close(true); to.scrollIntoView({ block: "center", behavior: "smooth" }); to.focus({ preventScroll: true });
+        if (!chart) return location.assign(`./?see=vote&songs=${b.songs.map(s => s.id)}`);
+        sheet.close(true); toHearts(b.songs.map(s => s.id));
       }, { main: true, ic: "keep" }), !over && b.share && send(), !over && fresh].filter(Boolean)
     };
+  }
+  // To the first of these songs that is in the chart and has no vote from this fan yet
+  function toHearts(ids) {
+    const hearts = ids.map(id => chart.querySelector(`.heart[data-id="${CSS.escape(id)}"]`)).filter(Boolean);
+    const to = hearts.find(h => h.getAttribute("aria-pressed") !== "true") || hearts[0] || chart.querySelector(".heart");
+    to?.scrollIntoView({ block: "center", behavior: "smooth" }); to?.focus({ preventScroll: true });
   }
   // Three songs, with the points each one has
   function songList(songs, name) {
@@ -301,13 +308,18 @@
     }));
     return list;
   }
-  const mine = text => Object.assign(make("a", "more", text), { href: "profile.html" });
+  function mine(text) {
+    if (chart) return Object.assign(make("a", "more", text), { href: "profile.html" });
+    const b = button(text, () => $("file").click()); b.className = "more"; return b;
+  }
   const drawBattle = panel("battle", battleView);
 
   // The list itself belongs to app.js, which keeps it up to date. It only moves into the panel and back.
-  $("others").addEventListener("click", e => fill(e, "Your other votes", { extra: true, seen: "", inside: () => [$("mine")] }));
-  $("panel").addEventListener("close", () => { if ($("panel").contains($("mine"))) $("keptMine").append($("mine")); });
-  new MutationObserver(() => { if (!$("mine").firstChild && $("panel").contains($("mine"))) sheet.close(); }).observe($("mine"), { childList: true });
+  if (chart) {
+    $("others").addEventListener("click", e => fill(e, "Your other votes", { extra: true, seen: "", inside: () => [$("mine")] }));
+    $("panel").addEventListener("close", () => { if ($("panel").contains($("mine"))) $("keptMine").append($("mine")); });
+    new MutationObserver(() => { if (!$("mine").firstChild && $("panel").contains($("mine"))) sheet.close(); }).observe($("mine"), { childList: true });
+  }
 
   // ---- Crews
   // Artists with the most songs here come first, then by name.
@@ -404,7 +416,7 @@
   let told = false;
   function tellCrew() {
     const note = make("p", "small"), off = make("a", "", "Change");
-    off.href = "profile.html#edit"; note.append("Your crew can now see your socials and last 3 votes. ", off);
+    off.href = "profile.html#edit"; if (!chart) off.addEventListener("click", e => { e.preventDefault(); $("edit").click(); }); note.append("Your crew can now see your socials and last 3 votes. ", off);
     if (!told) new IntersectionObserver((seen, eye) => {
       if (told || document.hidden || !seen.some(x => x.isIntersecting)) return;
       eye.disconnect(); told = true; call("show", { open: true, told: true }).catch(() => { told = false; });
@@ -419,7 +431,7 @@
     drawCalled($("called"), all, e => fill(e, "You called it", { extra: true, seen: "", inside: () => [calledList(all)] }));
   }
 
-  function drawAll() { if (!data) return; $("social").hidden = false; drawBattle(); drawCrew(); drawBadge(); if (detail && $("panel").open) more(detail); }
+  function drawAll() { if (!data) return; if (chart) { $("social").hidden = false; drawBadge(); } drawBattle(); drawCrew(); if (detail && $("panel").open) more(detail); }
   // Called when the Top 10 opens and after each vote.
   let looked = false;
   // The start screen moves the page as it goes, so a panel opened before that would sit over the video.
@@ -439,11 +451,12 @@
     // Someone who came with a link sees the invitation at once, with its button in reach on any phone.
     if (first && (invited.battle || invited.crew)) await switchedOn();
     if (first && !$("panel").open) { if (invite?.state === "invite") more("battle", $("battle").querySelector("button")); else if (look && look.id !== data.crew?.id) more("crew", $("crew").querySelector("button")); }
+    if (see === "vote") { see = null; toHearts((params.get("songs") || "").split(",")); }
     if (see) { const row = $(see).querySelector(".cell"); see = null; if (row && !$("panel").open) row.click(); }
   }
-  let see = ["battle", "crew"].includes(params.get("see")) && params.get("see"); // from the profile page
+  let see = ["battle", "crew", "vote"].includes(params.get("see")) && params.get("see"); // from the profile page
   document.body.classList.toggle("invited", !!(invited.battle || invited.crew));
   if (invited.crew && !invited.battle) $("social").prepend($("crew"));
-  window.social = { refresh };
+  window.social = { refresh, show(answer) { data = answer; drawAll(); } };
   if (see) refresh();
 })();

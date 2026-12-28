@@ -1,30 +1,40 @@
 "use strict";
 // Sharing, and the "You called it" badge with its picture. Used by the main page and the profile page.
-// ---- Sharing. The device's own share menu comes first, with the picture if it takes one. Browsers
-// without a menu get WhatsApp, X and a link. Those two only accept words and a link from a web page.
-async function shareIt(button, text, url, file) {
+// ---- Sharing. Every Share button opens the same small row of apps. A web page can only hand a phone's share menu
+// a picture or a link and hope, as each app keeps what it likes: Snapchat and Instagram drop the link. So the apps
+// with an address of their own get the link that way, "Picture" sends the picture alone, and the link is copied as
+// the row opens, ready to paste in a story. `file` is the picture, or a promise of it.
+const onPhone = () => /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || apple;
+async function copyLink(url) { try { await navigator.clipboard.writeText(url); return true; } catch { return false; } }
+function shareIt(button, text, url, file) {
   const open = button.parentElement.querySelector(".places");
   if (open) { open.remove(); button.setAttribute("aria-expanded", "false"); return; }
-  if (navigator.share) {
-    const all = { text: `${text} ${url}`, files: [file] };
-    try { return await navigator.share(file && navigator.canShare?.(all) ? all : { text, url }); }
-    catch (e) { if (e.name === "AbortError") return; } // closed on purpose. Anything else tries the list below
+  const make = (tag, cls, more) => Object.assign(document.createElement(tag), { className: cls }, more), sent = encodeURIComponent, both = sent(`${text} ${url}`);
+  const list = make("div", "places"), said = make("p", "said1"), art = icon => `<svg aria-hidden="true"${icon[0] === "i" ? ' class="ic"' : ""}><use href="#${icon}"/></svg>`;
+  const app = (name, icon, href) => make("a", "", { href, target: "_blank", rel: "noopener", innerHTML: `${art(icon)}<span>${name}</span>` });
+  const act = (name, icon, run) => { const b = make("button", "", { type: "button", innerHTML: `${art(icon)}<span>${name}</span>` }); b.addEventListener("click", run); return b; };
+  const menu = what => navigator.share(what()).catch(() => {}); // closed without choosing
+  const copy = act("Copy link", "i-copy", copied);
+  // An iPhone only copies and only opens its menu straight after a tap, so nothing here waits first.
+  async function copied() {
+    const done = await copyLink(url);
+    copy.lastChild.textContent = done ? "Copied" : "Copy link"; copy.classList.toggle("done", done);
+    said.textContent = !done ? url : picture && navigator.canShare ? "Link copied. Paste it on Instagram or TikTok." : "Link copied.";
   }
-  const list = Object.assign(document.createElement("div"), { className: "places" });
-  const place = (name, icon, href) => {
-    const a = Object.assign(document.createElement("a"), { href, target: "_blank", rel: "noopener" });
-    a.innerHTML = `<svg aria-hidden="true"><use href="#s-${icon}"/></svg>${name}`; return a;
-  };
-  const copy = Object.assign(document.createElement("button"), { type: "button" });
-  copy.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg><span role="status">Copy link</span>';
-  copy.addEventListener("click", async () => {
-    const said = copy.querySelector("span");
-    try { await navigator.clipboard.writeText(url); said.textContent = "Copied"; } catch { said.textContent = url; }
-  });
-  const sent = encodeURIComponent;
-  list.append(place("WhatsApp", "whatsapp", `https://wa.me/?text=${sent(text + " " + url)}`), place("X", "x", `https://x.com/intent/post?text=${sent(text)}&url=${sent(url)}`));
-  if (button.id !== "cardShare") list.append(copy); // the vote card already has its own copy button
+  let ready = null; const picture = file && act("Picture", "i-picture", () => ready && menu(() => ({ files: [ready] })));
+  if (picture) { picture.hidden = true; Promise.resolve(file).then(f => { ready = f; picture.hidden = !(navigator.share && navigator.canShare?.({ files: [f] })); }, () => {}); }
+  said.setAttribute("role", "status");
+  list.append(...[
+    app("Snapchat", "s-snapchat", onPhone() ? `https://www.snapchat.com/scan?attachmentUrl=${sent(url)}` : `https://www.snapchat.com/share?link=${sent(url)}`),
+    app("WhatsApp", "s-whatsapp", `https://wa.me/?text=${both}`),
+    picture,
+    onPhone() && app("Messages", "i-chat", `sms:?&body=${both}`),
+    app("X", "s-x", `https://x.com/intent/post?text=${sent(text)}&url=${sent(url)}`),
+    app("Facebook", "s-facebook", `https://www.facebook.com/sharer/sharer.php?u=${sent(url)}`),
+    copy, navigator.share && act("More", "i-more", () => menu(() => ({ text, url }))), said
+  ].filter(Boolean));
   button.setAttribute("aria-expanded", "true"); button.parentElement.append(list);
+  copied().then(() => list.scrollIntoView({ block: "nearest", behavior: "smooth" }));
 }
 // Links go through /s/, so the preview in a chat app names the song. See api/link.js.
 const songUrl = (v, voted) => `${location.origin}/s/${v.id}${voted ? "?vote" : ""}`;
@@ -96,7 +106,7 @@ const calledButton = (text, icon, act, cls = "") => {
   if (cls.includes("quiet")) { b.title = text; b.setAttribute("aria-label", text); } else b.append(Object.assign(document.createElement("span"), { textContent: text }));
   b.addEventListener("click", act); return b;
 };
-const shareCalled = v => async e => { const b = e.currentTarget; shareIt(b, calledWords(v), songUrl(v, true), await badgeCard(v)); };
+const shareCalled = v => e => shareIt(e.currentTarget, calledWords(v), songUrl(v, true), badgeCard(v));
 function drawCalled(box, all, more) {
   box.hidden = !all.length;
   const key = all.map(v => v.id).join();

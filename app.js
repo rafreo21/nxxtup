@@ -39,7 +39,7 @@ const fillSpotlight = () => {
 fillSpotlight();
 const SHOWS = { channel: null, three, countdown, spotlight };
 const keyOf = s => Object.keys(SHOWS).find(k => SHOWS[k] === s);
-const direct = ["battle", "crew"].includes(params.get("see"));
+const direct = ["battle", "crew", "vote"].includes(params.get("see"));
 let show = null, resume = current, page = "home";
 // Up next is the real queue: whatever is at the top plays next, always.
 // Songs this fan has not played yet come first, on any of their devices. Once all of them have been
@@ -199,11 +199,12 @@ function heart(v) {
 }
 function drawTen() {
   hideCard(); // it may be sitting in the list that is about to be redrawn
-  const field = asking && typing();
+  const field = asking && typing(), held = document.activeElement?.closest("#ten .heart")?.dataset.id; // the keyboard stays on the same heart
   $("ten").replaceChildren(...TEN.map((v, i) => {
     const li = Object.assign(document.createElement("li"), { className: "track" });
     li.append(songButton(v, { from: countdown, rank: i + 1 }), heart(v)); return li;
   }));
+  if (held) $("ten").querySelector(`.heart[data-id="${held}"]`)?.focus({ preventScroll: true });
   placeAsk(field);
 }
 function drawShows() {
@@ -965,8 +966,8 @@ function standBy() {
   setPage("countdown", "push"); rankSongs();
   show = countdown; current = countdown.items.find(playable) || current; draw();
 }
-// From the battle or crew on the profile page: straight to the Top 10, with no start screen. Nothing plays until
-// they press Play, because they came to look. social.js opens the sheet.
+// From "Vote for my songs" on the profile page: straight to the Top 10, with no start screen. Nothing plays until
+// they press Play, because they came to vote. social.js goes to the right heart, or opens the sheet an older link asks for.
 if (direct) {
   openChannel(); countVisit(); standBy();
 }

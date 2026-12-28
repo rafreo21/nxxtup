@@ -44,6 +44,7 @@ window.sheet = (() => {
   // `from` is what was tapped. The page scrolls to its section first, so on a phone the panel has room to be tall.
   function open(from) {
     if (box.open) return fit(); // the same panel, with something new in it
+    if (!apart) { box.style.transform = ""; pin(); return box.showModal(); } // the profile has no video to keep clear
     back = from; was = scrollY;
     if (low()) from.closest("section")?.scrollIntoView({ block: "start", behavior: "instant" });
     for (const el of rest) el.inert = true;

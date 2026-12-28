@@ -11,7 +11,8 @@ module.exports = (req, res) => {
     : /^[\w-]{1,40}$/.test(id) && kind === "battle" ? [`/?battle=${id}`, "Can you beat my three songs?", "Pick yours on Nxxtup. Highest in the chart wins."]
     : /^[\w-]{1,40}$/.test(id) && kind === "crew" ? [`/?crew=${id}`, "Join my crew on Nxxtup", "Your votes count for the crew."]
     : ["/", "Nxxtup", "New Afrobeats videos, nonstop."];
-  const home = "https://nxxtup.vercel.app";
+  const home = "https://nxxtup.vercel.app", about = song ? song.id : to === "/" ? "" : kind; // see card.js
+  const card = about ? `${home}/card/${about}${voted ? "?vote" : ""}` : `${home}/nxxtup.png?v=2`, sticker = about && `${card}${voted ? "&" : "?"}square`;
   res.setHeader("content-type", "text/html; charset=utf-8");
   res.setHeader("cache-control", "public, max-age=0, s-maxage=300");
   res.status(200).end(`<!DOCTYPE html>
@@ -22,10 +23,11 @@ module.exports = (req, res) => {
 <meta property="og:site_name" content="Nxxtup">
 <meta property="og:title" content="${clean(title)}">
 <meta property="og:description" content="${clean(text)}">
-<meta property="og:image" content="${home}/nxxtup.png?v=2">
+<meta property="og:image" content="${card}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Nxxtup">
+<meta property="og:image:alt" content="${clean(title)}">${sticker ? `
+<meta property="snapchat:sticker" content="${sticker.replace("&", "&amp;")}">` : ""}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#15120c">
 <style>body{margin:0;background:#15120c}a{display:block;padding:24px;color:#f7b500;font:700 20px sans-serif}</style>

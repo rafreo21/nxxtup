@@ -16,6 +16,15 @@
     {
       "source": "/:kind(battle|crew)/:id",
       "destination": "/api/link?kind=:kind&id=:id"
+    },
+    {
+      "source": "/card/:id",
+      "destination": "/api/card?id=:id"
     }
-  ]
+  ],
+  "functions": {
+    "api/card.js": {
+      "includeFiles": "{api/_fonts/*.ttf,logo-black.svg}"
+    }
+  }
 }
