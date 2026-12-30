@@ -758,6 +758,7 @@ async function paintVote(v, place) {
   let small = 49;
   do font(700, --small, -.01); while (small > 28 && wide(v.artist) > WIDE);
   c.fillText(v.artist, M, 1482, WIDE);
+  font(700, 40, -.01); c.fillText(location.host, M, 1596);
   await paintLogo(c, "black", W - M, 1606, 60);
 }
 const cardUrl = () => songUrl(voted, true);

@@ -2,9 +2,11 @@
 // Sharing, and the "You called it" badge with its picture. Used by the main page and the profile page.
 // ---- Sharing. Every Share button opens the same sheet of apps. A web page can only hand a phone's share menu
 // a picture or a link and hope, as each app keeps what it likes: Snapchat and Instagram drop the link. So the apps
-// with an address of their own get the link that way, "Picture" sends the picture alone, and the link is copied as
-// the sheet opens, ready to paste in a story. `file` is the picture, or a promise of it. `back` goes to the sheet
-// the button was in, as { text, go }.
+// with an address of their own get the link that way, and the link is copied as the sheet opens, ready to paste in a
+// story. Snapchat has an address too, but it brings only a grey paperclip and never our picture (seen on an iPhone,
+// 30 Dec 2026), so it gets the picture through the phone's menu. `file` is the picture, or a promise of it. Without
+// one, api/card.js draws it. `back` goes to the sheet the button was in, as { text, go }.
+const cardFile = async src => { const got = await (await fetch(src)).blob(); if (got.type !== "image/png") throw got; return new File([got], "nxxtup.png", { type: got.type }); };
 const onPhone = () => /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || apple;
 async function copyLink(url) { try { await navigator.clipboard.writeText(url); return true; } catch { return false; } }
 function shareIt(button, text, url, file, back) {
@@ -18,13 +20,18 @@ function shareIt(button, text, url, file, back) {
   async function copied() {
     const done = await copyLink(url);
     copy.lastChild.textContent = done ? "Copied" : "Copy link"; copy.classList.toggle("done", done);
-    said.textContent = !done ? url : picture && navigator.canShare ? "Link copied. Paste it on Instagram or TikTok." : "Link copied.";
+    said.textContent = !done ? url : onPhone() ? "Link copied. In your story, paste it with Snapchat's paperclip or Instagram's link sticker." : "Link copied.";
   }
-  let ready = null; const picture = file && act("Picture", "i-picture", () => ready && menu(() => ({ files: [ready] })));
-  if (picture) { picture.hidden = true; Promise.resolve(file).then(f => { ready = f; picture.hidden = !(navigator.share && navigator.canShare?.({ files: [f] })); }, () => {}); }
+  // What goes with the link: the square one is at the top of the sheet, the tall one fills a story.
+  const [, kind, id, voted] = new URL(url).pathname.split("/").concat(url.includes("?vote") ? "vote&" : ""), card = `/card/${kind === "s" ? id : kind}?${voted}`;
+  const waiting = Promise.resolve(file || cardFile(card + "tall")); let ready = null;
+  const send = () => ready && menu(() => ({ files: [ready] })), picture = act("Picture", "i-picture", send), snap = onPhone() && act("Snapchat", "s-snapchat", send);
+  const sending = [picture, snap].filter(Boolean), can = navigator.share && navigator.canShare?.({ files: [new File([""], "a.png", { type: "image/png" })] });
+  for (const b of sending) { b.hidden = !can; b.disabled = true; }
+  waiting.then(f => { ready = f; for (const b of sending) b.disabled = false; }, () => { for (const b of sending) b.hidden = true; });
   said.setAttribute("role", "status");
   list.append(...[
-    app("Snapchat", "s-snapchat", onPhone() ? `https://www.snapchat.com/scan?attachmentUrl=${sent(url)}` : `https://www.snapchat.com/share?link=${sent(url)}`),
+    snap,
     app("WhatsApp", "s-whatsapp", `https://wa.me/?text=${both}`),
     picture,
     onPhone() && app("Messages", "i-chat", `sms:?&body=${both}`),
@@ -34,8 +41,8 @@ function shareIt(button, text, url, file, back) {
   ].filter(Boolean));
   copied();
   // The top shows the picture that goes with the link
-  const [, kind, id, voted] = new URL(url).pathname.split("/").concat(url.includes("?vote") ? "vote&" : ""), top = make("div", "who1");
-  const pic = make("img", "sent", { alt: "", src: `/card/${kind === "s" ? id : kind}?${voted}square`, onerror() { this.remove(); } });
+  const top = make("div", "who1");
+  const pic = make("img", "sent", { alt: "", src: card + "square", onerror() { this.remove(); } });
   const title = make("h2", "", { id: "ptitle", tabIndex: -1, textContent: "Share" }), box = document.getElementById("panel"), put = (id, ...all) => document.getElementById(id).replaceChildren(...all);
   top.append(pic, title);
   if (back) { const b = make("button", "goback", { type: "button", innerHTML: `${art("i-back")}<span></span>` }); b.lastChild.textContent = back.text; b.addEventListener("click", back.go); top.prepend(b); }
