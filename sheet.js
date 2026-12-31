@@ -21,6 +21,12 @@ window.sheet = (() => {
     box.style.marginBottom = low() && below ? below + "px" : "";
     box.style.marginTop = !low() && typing ? seen.offsetTop + "px" : "";
     box.style.maxHeight = typing ? (low() ? most : seen.height) + "px" : "";
+    // The field being typed in stays clear of the keyboard, also on a phone held sideways, where little room is left.
+    const list = document.getElementById("pbody"), field = document.activeElement;
+    if (typing && field.matches?.("input") && list.contains(field)) {
+      const a = field.getBoundingClientRect(), b = list.getBoundingClientRect();
+      if (a.bottom + 4 > b.bottom) list.scrollTop += a.bottom + 4 - b.bottom; else if (a.top - 4 < b.top) list.scrollTop -= b.top - a.top + 4;
+    }
     if (!apart) return;
     const screen = document.querySelector(".screen").getBoundingClientRect(), under = Math.max(0, screen.bottom);
     box.style.setProperty("--room", innerWidth - screen.right - 12 + "px");
