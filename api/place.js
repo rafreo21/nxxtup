@@ -1,7 +1,7 @@
 // Carrying on where a fan stopped, on every device they are signed in on. Keeps the last song and moment in
 // each show, and which songs they have played, so Nonstop goes through them all before one comes round again.
 // Only someone who holds the profile code gets it back. It has nothing to do with the watch totals.
-const { CHANNEL } = require("./_videos.js");
+const { CHANNEL, ROUND } = require("./_videos.js");
 const { db, ready, scramble } = require("./_db.js");
 const devices = require("./_devices.js");
 const songs = new Set(CHANNEL.map(v => v.id)), SHOWS = ["channel", "three", "countdown", "spotlight"];
@@ -30,8 +30,8 @@ module.exports = async (req, res) => {
     if (seen.length) await db().query(`insert into nxtup.seen (voter, song, at)
       select $1, song, now() - (cardinality($2::text[]) - n) * interval '1 millisecond' from unnest($2::text[]) with ordinality as x(song, n)
       on conflict (voter, song) do update set at = excluded.at`, [fan, seen]);
-    const { rows } = await db().query("select show, song as id, sec as t, greatest(0, extract(epoch from now() - at))::int as ago from nxtup.places where voter = $1", [fan]);
-    const { rows: played } = await db().query("select song from nxtup.seen where voter = $1 order by at", [fan]);
+    const { rows } = await db().query("select show, song as id, sec as t, greatest(0, extract(epoch from now() - at))::int as ago from nxtup.places where voter = $1 and (show <> 'channel' or at >= $2)", [fan, ROUND]);
+    const { rows: played } = await db().query("select song from nxtup.seen where voter = $1 and at >= $2 order by at", [fan, ROUND]); // this round of Nonstop only
     res.status(200).json({ places: rows, seen: played.map(r => r.song) });
   } catch (e) {
     console.error("Place failed:", e.code || e.name, e.message);

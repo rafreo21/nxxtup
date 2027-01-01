@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const ALL = window.CHANNEL, PICKS = window.PICKS;
+const ALL = window.CHANNEL, LIST = window.NONSTOP, PICKS = window.PICKS;
 const byId = id => ALL.find(v => v.id === id);
 const params = new URLSearchParams(location.search);
 const quiet = params.has("quiet"); // starts muted, for desk testing
@@ -17,10 +17,17 @@ const votes = store.get("votes", {});
 const broken = new Set();
 const shared = byId(params.get("v"));
 const playable = v => !broken.has(v.id) && votes[v.id] !== "drop";
+// A new round of Nonstop: every fan starts again from the first song.
+if (store.get("round") !== window.ROUND) {
+  const { channel, ...others } = store.get("places", {}), told = store.get("unsent", null);
+  store.drop("seen"); if (channel) store.set("places", others);
+  if (told) store.set("unsent", { seen: [], shows: told.shows.filter(k => k !== "channel") });
+  store.set("round", window.ROUND);
+}
 // Where this fan stopped in each show, and what they have played, oldest first. See "Carrying on" below.
 const places = store.get("places", {}), seen = store.get("seen", []).filter(byId);
 const wasOn = byId(places.channel?.id);
-let current = shared || (wasOn && playable(wasOn) ? wasOn : ALL.find(v => playable(v) && !seen.includes(v.id)) || byId(seen.find(id => playable(byId(id)))) || ALL[0]);
+let current = shared || (wasOn && playable(wasOn) ? wasOn : LIST.find(v => playable(v) && !seen.includes(v.id)) || LIST.find(v => v.id === seen.find(id => LIST.includes(byId(id)) && playable(byId(id)))) || LIST[0]);
 // A show is a short running order, such as the countdown. When it ends, the channel
 // carries on from the video it was on before the show started.
 let SPOT = window.ARTISTS[0], choices = [], picks = {}; // the server says whose week it is
@@ -45,7 +52,7 @@ let show = null, resume = current, page = "home";
 // Songs this fan has not played yet come first, on any of their devices. Once all of them have been
 // played, the one played longest ago comes round.
 const LENGTH = 15;
-const around = v => { const at = ALL.indexOf(v); return [...ALL.slice(at), ...ALL.slice(0, at)]; };
+const around = v => { const at = Math.max(0, LIST.indexOf(v)); return [...LIST.slice(at), ...LIST.slice(0, at)]; };
 let order = around(current);
 let queue = [], plays = 0;
 const heard = new Map(seen.map(id => [byId(id), ++plays])); // when each video last played, as a running count
@@ -535,7 +542,7 @@ function sync() {
 function settle() {
   if (shared || direct) return draw();
   const p = placeIn("channel");
-  current = p ? byId(p.id) : heard.has(current) ? ALL.find(v => playable(v) && !heard.has(v)) || upNext()[0] || current : current;
+  current = p ? byId(p.id) : heard.has(current) ? LIST.find(v => playable(v) && !heard.has(v)) || upNext()[0] || current : current;
   resume = current; order = around(current); queue = [];
   if (ready) player.cueVideoById(current.id);
   draw();
