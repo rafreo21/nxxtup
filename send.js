@@ -81,8 +81,8 @@ async function paintBadge(v, on) {
     font(weight, size); if ("letterSpacing" in c) c.letterSpacing = tight * size + "px";
     const lines = [""];
     for (const word of s.split(" ")) {
-      const longer = (lines.at(-1) + " " + word).trim();
-      if (lines.at(-1) && c.measureText(longer).width > W - 2 * M) lines.push(word); else lines[lines.length - 1] = longer;
+      const longer = (lines[lines.length - 1] + " " + word).trim();
+      if (lines[lines.length - 1] && c.measureText(longer).width > W - 2 * M) lines.push(word); else lines[lines.length - 1] = longer;
     }
     return lines;
   };

@@ -9,6 +9,7 @@ const { topTen } = require("./_chart.js");
 const tooMany = require("./_limit.js");
 const { redis } = require("./_redis.js");
 const devices = require("./_devices.js");
+const qr = require("./_qr.js");
 
 const FIRST = /^[\p{L}\p{M}][\p{L}\p{M}'\u2019. -]{0,19}$/u;
 const GROUP = /^[\p{L}\p{N}\p{Extended_Pictographic}][\p{L}\p{M}\p{N}\p{Extended_Pictographic}\u200d\ufe0f '\u2019&.,!?-]{0,29}$/u;
@@ -17,6 +18,24 @@ const newId = () => randomBytes(9).toString("base64url");
 const refuse = (error, status = 400) => { throw Object.assign(new Error(error), { status }); };
 const one = async (sql, values) => (await db().query(sql, values)).rows[0];
 const thisWeek = () => name(weekStart());
+
+// ---- One-time codes for connecting a device
+const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", NOCODE = "That code did not work. Get a new one.";
+const newCode = () => Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
+const plain = code => { const t = String(code).toUpperCase().replace(/[^A-Z0-9]/g, ""); return t.length === 8 ? t : ""; };
+const lock = secret => createHash("sha256").update(secret).digest("hex");
+// The code goes after the #, which a browser never sends to a server.
+const picture = (req, code) => qr(`${/^localhost/.test(req.headers.host) ? "http" : "https"}://${req.headers.host}/connect#${code}`);
+async function typed(code, req) {
+  if (await tooMany(req, "codes", 30)) refuse("Too many tries. Wait an hour.", 429);
+  return plain(code);
+}
+async function arrive(voter, body) {
+  const them = scramble(voter);
+  await devices.remember(them, body.device, body.about);
+  const { rows } = await db().query("select song from nxtup.votes join nxtup.signed using (voter) where voter = $1 and week = $2", [them, thisWeek()]);
+  return { ...await mine(them), voter, voted: rows.map(r => r.song), week: thisWeek(), devices: await devices.list(them, body.device), fan: !!await one("select 1 from nxtup.fans where voter = $1", [them]) };
+}
 
 // ---- Profiles
 async function person(voter) {
@@ -196,22 +215,53 @@ const JOBS = {
     await join(me, String(id), first, open);
   },
   async leave(_, me) { await db().query("delete from nxtup.members where voter = $1", [me]); },
-  // Moves a profile to another device: a code that works once, for ten minutes.
-  async move({ voter }) {
-    const letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", code = Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join("");
+  // Connecting a device works from both ends, always with a code that works once, for ten minutes, typed or scanned.
+  // `move`: a signed-in device shows a code, and whoever has it brings the profile to their device with `use`.
+  async move({ voter }, me, req) {
+    await needFan(me);
+    const code = newCode();
     await redis([["SET", "nxtup:move:" + code, voter, "EX", "600"]]);
-    return { code };
+    return { code, qr: picture(req, code) };
   },
   async use(body, me, req) {
-    const { code } = body;
-    if (await tooMany(req, "codes", 30)) refuse("Too many tries. Wait an hour.", 429);
-    const typed = String(code).toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const [voter] = typed.length === 8 ? await redis([["GETDEL", "nxtup:move:" + typed]]) : [];
-    if (!voter) refuse("That code did not work. Get a new one on your other device.");
-    const them = scramble(voter);
-    await devices.remember(them, body.device, body.about);
-    const { rows } = await db().query("select song from nxtup.votes join nxtup.signed using (voter) where voter = $1 and week = $2", [them, thisWeek()]);
-    return { ...await mine(them), voter, voted: rows.map(r => r.song), week: thisWeek(), devices: await devices.list(them, body.device), fan: !!await one("select 1 from nxtup.fans where voter = $1", [them]) };
+    const code = await typed(body.code, req);
+    const [voter] = code ? await redis([["GETDEL", "nxtup:move:" + code]]) : [];
+    if (!voter) refuse(NOCODE);
+    return arrive(voter, body);
+  },
+  // `ask`: a new device shows a code, and a signed-in one lets it in with `allow`. The new device `wait`s for that, and
+  // proves with a secret only it knows that it is the one that asked. So seeing its code is not enough to get in.
+  async ask({ about }, me, req) {
+    if (await tooMany(req, "asks", 60)) refuse("Too many tries. Wait an hour.", 429);
+    if (!devices.real(about)) refuse("Reload the page and try again.");
+    const code = newCode(), secret = randomBytes(24).toString("base64url");
+    await redis([["SET", "nxtup:ask:" + code, JSON.stringify({ lock: lock(secret), kind: about.kind, way: about.way }), "EX", "600"]]);
+    return { code, secret, qr: picture(req, code) };
+  },
+  async allow(body, me, req) {
+    await needFan(me);
+    const code = await typed(body.code, req), [asked] = code ? await redis([["GETDEL", "nxtup:ask:" + code]]) : [];
+    if (!asked) refuse(NOCODE);
+    const { lock, kind } = JSON.parse(asked);
+    await redis([["SET", "nxtup:yes:" + code, JSON.stringify({ lock, voter: body.voter }), "EX", "600"]]);
+    return { allowed: kind };
+  },
+  async wait(body) {
+    const code = plain(body.code);
+    if (!code) refuse(NOCODE);
+    if (!body.secret) return (await redis([["GET", "nxtup:move:" + code]]))[0] === body.voter ? { waiting: true } : { used: true }; // nobody can try codes here
+    const [yes] = await redis([["GET", "nxtup:yes:" + code]]), said = yes && JSON.parse(yes);
+    if (!said || said.lock !== lock(String(body.secret))) return { waiting: true };
+    if (!(await redis([["GETDEL", "nxtup:yes:" + code]]))[0]) return { waiting: true };
+    return arrive(said.voter, body);
+  },
+  // What a code is for, so the page can ask before it connects anything.
+  async peek(body, me, req) {
+    const code = await typed(body.code, req), [voter, asked] = code ? await redis([["GET", "nxtup:move:" + code], ["GET", "nxtup:ask:" + code]]) : [];
+    if (voter) return { give: voter === body.voter ? { own: true } : await person(scramble(voter)) };
+    if (!asked) refuse(NOCODE);
+    const { kind, way } = JSON.parse(asked);
+    return { asks: { kind, way } };
   },
   // Only people with a battle's or crew's link can see a picture, so only they can report it. It goes at once, for everyone.
   async report({ id, crew: from, who: person }, me) {
@@ -248,14 +298,15 @@ module.exports = async (req, res) => {
     let body; try { body = req.body; } catch {}
     const job = Object.hasOwn(JOBS, body?.do) ? JOBS[body.do] : null;
     if (!job || !/^[0-9a-f-]{36}$/.test(body.voter)) refuse("Reload the page and try again.");
-    const reading = ["me", "battle", "crew"].includes(body.do);
+    const reading = ["me", "battle", "crew", "wait"].includes(body.do);
     // A whole hall of students can share one connection, so this only stops a flood.
     if (!reading && await tooMany(req, "social", 300)) refuse("Too many tries. Wait an hour.", 429);
     await ready();
     if (await devices.isOut(body.device)) return res.status(200).json({ out: true });
     const me = scramble(body.voter);
-    if (body.about && body.do !== "use") await devices.remember(me, body.device, body.about);
+    if (body.about && !["use", "ask", "wait"].includes(body.do)) await devices.remember(me, body.device, body.about);
     const extra = await job(body, me, req);
+    if (extra?.waiting || extra?.used) return res.status(200).json(extra);
     const known = body.about && !extra?.out && body.do !== "forget" ? { devices: await devices.list(me, body.device) } : {};
     res.status(200).json({ ...await mine(me), ...known, ...extra, version: process.env.VERCEL_GIT_COMMIT_SHA || "" }); // see freshen() in profile.html
   } catch (e) {

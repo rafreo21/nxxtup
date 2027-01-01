@@ -16,7 +16,7 @@
       <div id="joinWhere" hidden>${line('<path d="M12 21.5s7-6.6 7-12a7 7 0 0 0-14 0c0 5.4 7 12 7 12z"/><circle cx="12" cy="9.5" r="2.5"/>', "Your city, if you like", 'id="joinCity" name="city" autocomplete="address-level2" list="joinCities" maxlength="40"')}<datalist id="joinCities"></datalist></div>
       <p id="joinError" class="wrong" role="alert"></p>
       <button type="submit" class="main"></button>
-      <p class="small">13+ <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> <a href="profile.html#code">Use a code</a></p>
+      <p class="small">13+ <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> <a href="/connect">Connect account</a></p>
     </form>
     <form id="prove" class="join" novalidate hidden>
       <h3 id="proveTitle" tabindex="-1">Check your email</h3>

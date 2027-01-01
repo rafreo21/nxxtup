@@ -1,3 +1,7 @@
+// Some TVs have browsers a few years old. This is the one thing they lack that every page needs.
+for (const p of [Element, Document, DocumentFragment]) if (!p.prototype.replaceChildren) p.prototype.replaceChildren = function (...all) { while (this.firstChild) this.removeChild(this.firstChild); this.append(...all); };
+const isTV = /SMART-?TV|Tizen|Web0S|webOS|Google ?TV|Android ?TV|BRAVIA|AFT[A-Z]|CrKey|HbbTV|NetCast/i.test(navigator.userAgent);
+if (isTV) document.documentElement.classList.add("tv");
 // The site used to live at another address. A browser keeps saved votes and names for one address only, so
 // the old one sends people here and hands over what that browser had saved. The part after the # never
 // reaches a server, and it is only accepted once, and only straight from the old address.
@@ -50,7 +54,7 @@
   // What it says about itself: the kind of device and the browser. Once a day is enough.
   const about = () => {
     const ua = navigator.userAgent, app = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-    const kind = /iPhone|iPod/.test(ua) ? "iPhone" : /iPad/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? "iPad"
+    const kind = isTV ? "TV" : /iPhone|iPod/.test(ua) ? "iPhone" : /iPad/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? "iPad"
       : /Android/.test(ua) ? /Mobile/.test(ua) ? "Android phone" : "Android tablet"
       : /Macintosh/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows PC" : /CrOS/.test(ua) ? "Chromebook" : /Linux/.test(ua) ? "Linux PC" : "Device";
     const way = app ? "App" : /Edg/.test(ua) ? "Edge" : /OPR|OPT/.test(ua) ? "Opera" : /SamsungBrowser/.test(ua) ? "Samsung Internet"

@@ -442,7 +442,7 @@ body[data-page=countdown] #social:not([hidden]){display:grid;gap:14px}
 body.open #app{padding-bottom:0}
 #app>footer{width:auto;margin-inline:calc(env(safe-area-inset-left)*-1) calc(env(safe-area-inset-right)*-1);padding-bottom:calc(10px + env(safe-area-inset-bottom));padding-inline:calc(max(20px,50% - 620px) + env(safe-area-inset-left)) calc(max(20px,50% - 620px) + env(safe-area-inset-right))}
 /* ---- A panel: up from the bottom on a phone, in from the right on a computer. sheet.js moves it. */
-#panel{position:fixed;inset:0 0 0 auto;width:min(440px,100vw);height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--w);color:var(--k);overflow:hidden;transform:translateX(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1),display .26s allow-discrete,overlay .26s allow-discrete}
+#panel{position:fixed;inset:0 0 0 auto;width:min(440px,100vw);height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--w);color:var(--k);overflow:hidden;transform:translateX(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1),display .26s allow-discrete,overlay .26s allow-discrete}
 #panel[open]{display:flex;flex-direction:column;transform:none}
 @starting-style{#panel[open]{transform:translateX(100%)}}
 #panel::backdrop{background:rgb(21 18 12/.55)}
@@ -454,7 +454,7 @@ html:has(#panel[open]){overflow:hidden}
 .pbody .liked{margin-top:0}
 #panel .wrong{font-weight:700;font-size:15px}
 @media(max-width:700px){
-  #panel{inset:auto 0 0;width:100vw;height:auto;max-height:86dvh;border-radius:16px 16px 0 0;transform:translateY(100%)}
+  #panel{inset:auto 0 0;width:100vw;height:auto;max-height:86vh;max-height:86dvh;border-radius:16px 16px 0 0;transform:translateY(100%)}
   @starting-style{#panel[open]{transform:translateY(100%)}}
   .ptop{position:relative;padding-top:24px;touch-action:none}
   .ptop::before{content:"";position:absolute;top:9px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgb(21 18 12/.25)}
@@ -669,3 +669,52 @@ section.called:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:
 @media(hover:hover){#panel.big .pfoot .main:hover:not(:disabled){background:var(--k);color:var(--w)}#panel.big .board button.peek:hover{background:none!important;color:var(--k)!important}}
 /* Three buttons in a battle: the last one is a plain link, so it can sit close underneath. */
 #panel.big .pfoot .leave{min-height:36px}
+
+/* Connecting a device. The QR code is black straight on the yellow, which cameras read well. */
+.qr{display:grid;place-items:center;min-height:216px;margin:0 -20px;padding:0 0 14px;background:var(--y);color:var(--k)}
+.qr svg{display:block;width:216px;height:216px}
+#panel.short .pbody:has(.qr){padding-top:0}
+@media(max-height:620px){#panel .qr,#panel .qr svg{min-height:0;width:auto;height:150px}#panel .qr{height:164px}}
+.qr.old{opacity:.25}
+#panel.short .pbody>.code1{margin:14px 0 6px;font-size:34px;font-weight:900;font-stretch:112%;letter-spacing:.04em;line-height:1.1;text-align:center;min-height:38px;user-select:all}
+#panel.short .pbody>.how1{font-size:14px;line-height:1.4;text-align:center;text-wrap:balance}
+.beside{width:300px;margin-top:18px;padding:16px 20px;border-radius:8px;background:var(--y);color:var(--k)}
+.beside h2{margin:0;font-size:20px;white-space:nowrap;text-align:center}
+.beside .qr{margin:0;padding:4px 0 0}
+.beside .code1{margin:0 0 6px;font-size:28px;font-weight:900;font-stretch:112%;letter-spacing:.04em;text-align:center}
+.beside .how1{font-size:14px;line-height:1.4;text-align:center;text-wrap:balance}
+.pass .beside button{border-color:var(--k);color:var(--w)}
+.beside .wrong:empty{display:none}
+.ways.two{display:flex;align-items:stretch;gap:16px}
+.ways.two .signup{flex:0 1 420px}
+/* A TV is read, and scanned, from the sofa. */
+@media(min-width:901px){
+  .tv .beside{order:-1;width:64vh;flex:none}
+  .tv .beside h2{font-size:3.4vh}
+  .tv main.me.fresh{max-width:1200px}
+  .tv .ways.two .signup{flex:1 1 360px}
+  .tv .beside .qr svg,.tv #panel .qr svg{width:54vh;height:54vh}
+  .tv .beside .code1,.tv #panel.short .pbody>.code1{font-size:7vh}
+  .tv .beside .how1,.tv #panel.short .pbody>.how1{font-size:max(16px,2.4vh)}
+  .tv .either button{min-height:8vh;font-size:2.8vh}
+  .tv #panel{width:max(440px,66vh)}
+}
+.addr{font-weight:600;white-space:nowrap}
+.type1{display:flex;gap:8px;margin-top:18px;padding-top:18px;border-top:1px solid rgb(21 18 12/.18)}
+.type1 input{flex:1;min-width:0;min-height:48px;padding:0 14px;border:1.5px solid var(--k);border-radius:8px;background:#fff;color:var(--k);font:inherit;font-size:16px;text-transform:uppercase}
+.type1 input::placeholder{text-transform:none;color:inherit;opacity:.65}
+.type1 .main{min-height:48px;margin:0}
+.typing :is(.qr,.code1,.how1){display:none!important}
+.typing .type1{margin-top:0;padding-top:4px;border:0}
+#panel.short .pbody>.mug{display:grid;place-items:center;width:96px;height:96px;margin:4px 0 14px;font-size:42px;background:var(--y);color:var(--k)}
+.either{display:grid;gap:10px}
+.either .ic{fill:none}
+.either button:not(.main){color:var(--k)}
+#panel.short .ptop:has(+.pbody .qr) h2{padding-right:52px;font-size:29px}
+.either button{justify-content:center;width:100%;min-height:54px;gap:10px;font-size:17px}
+.what{display:grid;place-items:center;width:72px;height:72px;margin:2px 0 14px;border-radius:50%;background:var(--y)}
+.what .ic{width:34px;height:34px}
+.both1{display:flex;gap:8px;margin-top:18px}
+#panel.short .pbody>.main{display:inline-flex;margin-top:18px}
+#panel .link1{display:block;min-height:44px;margin-top:8px;padding:0;border:0;background:none;font-size:14px;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+#panel.short .pbody>p:has(+.after){margin-top:18px}

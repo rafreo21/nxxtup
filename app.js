@@ -598,7 +598,7 @@ async function callVotes(body) {
   const data = await res.json();
   if (data.out) { signOut(); return false; }
   if (data.known && !store.get("fan", false) && !store.get("name", "") && !store.get("linked", false)) { store.set("linked", true); sync(); }
-  version ||= data.version; if (data.version !== version) outdated = true;
+  version = version || data.version; if (data.version !== version) outdated = true;
   if (mark !== changes || (voting && !body)) return false; // a vote made since then has a newer answer on its way
   if (data.signed !== signedUp()) { store.set("fan", data.signed); callSpotlight().catch(() => {}); }
   held = data.waiting;
@@ -740,8 +740,8 @@ async function paintVote(v, place) {
   };
   const wide = s => c.measureText(s).width;
   const wrap = s => s.split(" ").reduce((lines, word) => {
-    const longer = `${lines.at(-1)} ${word}`.trim();
-    if (lines.at(-1) && wide(longer) > WIDE) lines.push(word); else lines[lines.length - 1] = longer;
+    const longer = `${lines[lines.length - 1]} ${word}`.trim();
+    if (lines[lines.length - 1] && wide(longer) > WIDE) lines.push(word); else lines[lines.length - 1] = longer;
     return lines;
   }, [""]);
   if ("fontStretch" in c) c.fontStretch = "expanded";
@@ -805,6 +805,25 @@ function askSong(v, row) {
     setVote(v, "keep", row);
   } });
 }
+// You, for someone who is not signed in here: connect the account they have, or sign up, without leaving the page.
+let connected = false;
+const connect = connecting({
+  signed: signedUp, devices: () => [], refresh: async () => {},
+  isOpen: () => $("panel").open && $("panel").classList.contains("linking"),
+  open() { if (asking) stopAsking(); $("panel").classList.add("linking"); sheet.open($("you")); },
+  joined() { connected = true; nudgedNow(); },
+  watch: () => sheet.close(),
+  signUp() { $("panel").classList.remove("linking"); askSheet($("you"), { title: "Sign up", button: "Sign up", then: () => thanks(`You're in, ${store.get("name", "")}`, "") }); }
+});
+$("you").addEventListener("click", e => {
+  if (signedUp() || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault(); connect.welcome();
+});
+$("panel").addEventListener("close", () => {
+  if ($("panel").open) return;
+  $("panel").classList.remove("linking");
+  if (connected) { try { sessionStorage.setItem("nxtup.on", 1); } catch {} location.replace(location.pathname); } // starts again as them
+});
 // The same question in the panel, for battles, crews and people who gave a name but no email. `from` is what was tapped.
 function askSheet(from, { title, why = waitingVotes(), button, then }) {
   if (asking) stopAsking();

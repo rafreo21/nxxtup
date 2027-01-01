@@ -10,6 +10,10 @@
   ],
   "rewrites": [
     {
+      "source": "/connect",
+      "destination": "/profile.html"
+    },
+    {
       "source": "/s/:id",
       "destination": "/api/link?kind=song&id=:id"
     },
